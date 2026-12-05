@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GeoGateway.Api/GeoGateway.Api.csproj" />
+    <Project Path="src/OpenGeoForge.Contracts/OpenGeoForge.Contracts.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/GeoGateway.Api.Tests/GeoGateway.Api.Tests.csproj" />
+  </Folder>
+</Solution>

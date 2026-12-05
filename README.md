@@ -94,6 +94,58 @@ Public contracts may change until v1.0. The roadmap is intentionally incremental
 
 See [ROADMAP.md](ROADMAP.md).
 
+## Implemented foundation
+
+The repository currently provides a buildable .NET Gateway, shared health response contract,
+and in-process HTTP integration tests. Spatial storage, GeoServer publication, authentication,
+feature queries, maps, editing, background workers and reference applications remain planned.
+
+### Prerequisites and quickstart
+
+Install **.NET SDK 10.0.404**, pinned exactly in `global.json`. The SDK was verified against
+[Microsoft's .NET 10 release metadata](https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json)
+on 2026-12-05. Runtime and test-package versions are maintained centrally.
+
+From the repository root:
+
+```bash
+dotnet restore OpenGeoForge.slnx
+dotnet build OpenGeoForge.slnx --no-restore --configuration Release
+dotnet test OpenGeoForge.slnx --no-build --configuration Release
+dotnet format OpenGeoForge.slnx --verify-no-changes --no-restore
+dotnet run --project src/GeoGateway.Api --no-launch-profile --urls http://127.0.0.1:5080
+```
+
+In another terminal:
+
+```bash
+curl --fail http://127.0.0.1:5080/health/live
+curl --fail http://127.0.0.1:5080/health/ready
+```
+
+Both return `{"service":"OpenGeoForge","status":"Healthy"}` after startup.
+Liveness tests the HTTP process only. Readiness checks completed application startup;
+**it does not yet verify PostGIS, GeoServer or Redis**. Future dependency checks must use
+the `ready` tag. Degraded/unhealthy readiness returns HTTP 503; diagnostics and exception
+messages are omitted from the public response, and health responses are not cacheable.
+
+`Gateway:ServiceName` is validated at startup (1–64 characters, not whitespace). Override
+it with `Gateway__ServiceName` or the normal .NET configuration providers. No credentials
+are needed for this foundation. Default allowed hosts are loopback only; configure
+`AllowedHosts` explicitly when introducing an edge/proxy. This HTTP quickstart is local
+only; production TLS and private infrastructure are separate delivery tasks.
+
+### Source layout
+
+- `src/GeoGateway.Api/Features/<Feature>/`: feature-specific endpoints and behavior.
+- `src/GeoGateway.Api/Configuration/`: validated runtime configuration.
+- `src/OpenGeoForge.Contracts/`: deliberately small public transport contracts.
+- `tests/GeoGateway.Api.Tests/`: HTTP startup/readiness and diagnostic-redaction tests.
+
+The tests run a real ASP.NET Core test host without external services or production data.
+A Worker project and additional layers will be introduced only when implemented use cases
+require them. Rollback of this foundation is a code revert; there are no database migrations.
+
 ## Documentation
 
 - [Architecture overview](docs/architecture/overview.md)
