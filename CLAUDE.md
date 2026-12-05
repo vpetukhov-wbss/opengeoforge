@@ -75,3 +75,10 @@ For frontend, Expo, iOS, Android or headless API work read the relevant files be
 - docs/api/headless-backend-service.md
 
 Use the react-expo-frontend-specialist for frontend/mobile implementation and headless-api-specialist for public backend-only contracts.
+
+## Shared engineering delivery rules
+
+Also read [docs/engineering/assistant-guide.md](docs/engineering/assistant-guide.md) for the
+shared .NET/C#, async, testing and delivery baseline adopted from `ai-engineering-setups`.
+The [capability map](docs/engineering/assistant-capability-map.md) preserves the existing
+GIS agents, commands and skills and documents use from Copilot/Codex.
