@@ -145,6 +145,8 @@ def render(catalog: GeoServerCatalog, parameters: dict, filename: str | None = N
 
 def verify_rendering(catalog: GeoServerCatalog) -> None:
     capabilities = ET.fromstring(catalog.request("GET", f"{WORKSPACE}/wms?service=WMS&version=1.3.0&request=GetCapabilities")[1])
+    if capabilities.tag != "{http://www.opengis.net/wms}WMS_Capabilities":
+        raise RuntimeError(f"Expected WMS 1.3.0 capabilities, got root={capabilities.tag}, version={capabilities.get('version')}")
     ns = {"wms": "http://www.opengis.net/wms"}
     # A virtual workspace may also advertise a named root container. Only leaf
     # layers represent the actual reference feature types in this catalog.

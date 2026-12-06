@@ -48,7 +48,12 @@ def provision() -> None:
         }})
 
     # Workspace-scoped overrides only; other workspaces/global services are untouched.
-    catalog.put(f"rest/services/wms/workspaces/{workspace}/settings", {"wms": definition["wms"]})
+    # A newly created local service needs its protocol identity/versions as well
+    # as the overrides; GeoServer does not inherit these from a partial PUT.
+    global_wms = catalog.get("rest/services/wms/settings.json")["wms"]
+    settings = {key: global_wms[key] for key in ("name", "versions", "schemaBaseURL")}
+    settings.update(definition["wms"])
+    catalog.put(f"rest/services/wms/workspaces/{workspace}/settings", {"wms": settings})
     print("Reference GeoServer workspace, read-only PostGIS store, three layers and SLD styles reconciled.")
 
 

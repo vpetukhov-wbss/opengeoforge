@@ -43,6 +43,11 @@ correcting the cause. It never silently treats an unexpected HTTP error as absen
 | Native/declared CRS | EPSG:4326 with native handling; no relabeling of another source CRS |
 | Workspace WMS | Advertise EPSG:4326/EPSG:3857; 10-second rendering and 16-MiB request-memory limits |
 
+When creating the local WMS override, the provisioner copies the installed global service's
+protocol name, supported-version descriptors and schema-base URL, then applies the versioned
+reference overrides. It does not update the global service or assume that a partial local
+service definition inherits those protocol fields automatically.
+
 The read-only render role can select only the approved database views. GeoServer cannot
 write base application tables or apply migrations. The store uses a small 1–4 connection
 pool, validated connections and prepared statements. Its runtime password is read from the
