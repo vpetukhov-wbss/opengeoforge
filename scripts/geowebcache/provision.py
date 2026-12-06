@@ -37,11 +37,16 @@ def main() -> None:
     # restart to load both enforcement scheduling and configuration from disk.
     changed = compose("exec", "-T", "--user", "root", "geoserver", "sh", "-ec", """
 target=/opt/geowebcache/geowebcache-diskquota.xml
+before=$(stat -c '%u:%g:%a' /opt/geowebcache)
+# DefaultStorageFinder silently falls back if the runtime user cannot write here.
+chown --reference=/opt/geoserver_data /opt/geowebcache
+chmod u+rwx /opt/geowebcache
+after=$(stat -c '%u:%g:%a' /opt/geowebcache)
 temporary=$(mktemp /opt/geowebcache/.quota.XXXXXX)
 trap 'rm -f "$temporary"' EXIT HUP INT TERM
 cat > "$temporary"
 if test -f "$target" && cmp -s "$temporary" "$target"; then
-  printf unchanged
+  if test "$before" = "$after"; then printf unchanged; else printf changed; fi
 else
   chmod 644 "$temporary"
   chown --reference=/opt/geowebcache "$temporary"

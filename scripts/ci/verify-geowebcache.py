@@ -15,7 +15,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/geowebcache"))
-from policy import GeoServerCatalog, HALF_WORLD, POLICY, compose, projected_bounds, restart, tile_rectangle, xml_get  # noqa: E402
+from policy import GeoServerCatalog, HALF_WORLD, POLICY, compose, projected_bounds, restart, tile_parameters, xml_get  # noqa: E402
 from maintain import operate  # noqa: E402
 
 OUTPUT = ROOT / "artifacts/geowebcache"
@@ -96,9 +96,7 @@ def tile(catalog: GeoServerCatalog, layer: str, *, changes: dict | None = None, 
     span = 2 * HALF_WORLD / (2 ** zoom)
     x = math.floor((math.radians(23.3219) * 6378137 + HALF_WORLD) / span)
     y = math.floor((HALF_WORLD - math.log(math.tan(math.pi / 4 + math.radians(42.6977) / 2)) * 6378137) / span)
-    parameters = {"SERVICE": "WMTS", "VERSION": "1.0.0", "REQUEST": "GetTile", "LAYER": layer,
-                  "STYLE": "", "FORMAT": POLICY["format"], "TILEMATRIXSET": POLICY["grid"],
-                  "TILEMATRIX": zoom, "TILEROW": y, "TILECOL": x}
+    parameters = tile_parameters(layer, zoom, x, y)
     parameters.update(changes or {})
     headers = {}
     endpoint = "reference/gwc/service/wmts?" if workspace else "gwc/service/wmts?"

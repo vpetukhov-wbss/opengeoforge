@@ -9,6 +9,9 @@ GWC owns rendered PNG tiles in `geowebcache_tiles`; Redis remains an application
 PostGIS and the GeoServer catalog have separate volumes. Use one versioned EPSG:3857
 grid and restrict each reference layer's coverage, zooms, format and metatile dimensions.
 Keep maintenance to one layer, one zoom, one thread and at most 64 candidate tiles.
+Warm this small region synchronously through the isolated workspace WMTS endpoint;
+use native GWC REST only for bounded truncation. This keeps rendering on the same
+workspace/style boundary as normal tile requests without background seed job management.
 
 Enable LRU disk quotas from a committed XML policy. In the pinned GWC implementation,
 the diskquota REST PUT updates the in-memory config but neither saves it nor reschedules

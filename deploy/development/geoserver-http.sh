@@ -6,7 +6,7 @@ path=$2
 content_type=$3
 identity=$4
 case "$method" in GET|POST|PUT) ;; *) exit 2 ;; esac
-case "$path" in rest/*|reference/wms\?*|gwc/rest/*|gwc/service/wmts\?*|reference/gwc/service/wmts\?*|reference/gwc/rest/seed/*) ;; *) exit 2 ;; esac
+case "$path" in rest/*|reference/wms\?*|gwc/rest/*|gwc/service/wmts\?*|reference/gwc/service/wmts\?*) ;; *) exit 2 ;; esac
 case "$path" in *'..'*|*'\'*|*'#'*|*'://'*) exit 2 ;; esac
 umask 077
 config=$(mktemp /tmp/opengeoforge-curl.XXXXXX)

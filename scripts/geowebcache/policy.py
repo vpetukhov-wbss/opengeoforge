@@ -52,6 +52,15 @@ def grid_definition() -> ET.Element:
     return grid
 
 
+def tile_parameters(layer: str, zoom: int, column: int, row: int) -> dict:
+    west, north, east, south = tile_rectangle(zoom)
+    if layer not in POLICY["layers"] or not (west <= column <= east and north <= row <= south):
+        raise ValueError("Tile is outside the reference allowlist.")
+    return {"SERVICE": "WMTS", "VERSION": "1.0.0", "REQUEST": "GetTile", "LAYER": layer,
+            "STYLE": "", "FORMAT": POLICY["format"], "TILEMATRIXSET": POLICY["grid"],
+            "TILEMATRIX": zoom, "TILEROW": row, "TILECOL": column}
+
+
 def layer_definition(document: ET.Element) -> ET.Element:
     if document.tag != "GeoServerLayer":
         raise RuntimeError("Expected an existing GeoServer-backed tile layer.")

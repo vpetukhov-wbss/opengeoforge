@@ -76,14 +76,18 @@ python3 scripts/geowebcache/maintain.py truncate reference:reference_points --zo
 python3 scripts/geowebcache/maintain.py reseed reference:reference_points --zoom 16
 ```
 
-`seed` populates missing tiles; `truncate` removes the bounded tiles; `reseed` renders them
-again. Repeat for lines/polygons or other supported zooms as needed. The command checks
-for existing pending/running work on that layer, submits one thread and polls task status.
-Maintenance also uses the workspace-prefixed `reference/gwc/rest/seed/<layer>` route,
-preserving the workspace context when the seeder makes its internal WMS request. It fails
-on an aborted task or a 180-second polling timeout. A client timeout does not cancel the
-server job; inspect `reference/gwc/rest/seed/<layer>.xml` before retrying. Serialize
-operators to avoid the preflight/submission race; this is not a distributed job scheduler.
+`seed` warms the allowlisted tiles through sequential requests to the isolated workspace's
+WMTS endpoint, allowing existing tiles to be reused. `truncate` submits one bounded native
+GWC REST truncation task and polls its XML status. `reseed` truncates then warms the same
+region. Repeat for lines/polygons or other supported zooms as needed. There is one active
+request/thread per command, no native background render seed job, and a 180-second operation
+budget checked between requests (an in-flight HTTP request can take up to 30 additional
+seconds). This small synchronous reference workflow is not the durable worker planned in #19.
+
+The command rejects existing pending/running tasks on that layer and fails on an aborted
+truncation task. A polling timeout does not cancel a server truncation job; inspect
+`gwc/rest/seed/<layer>.xml` before retrying. A warming failure leaves an ordinary partial
+cache and can be retried. Serialize operators to avoid the preflight/submission race.
 
 After a reference style or source-data change, truncate every affected supported zoom
 and optionally seed again. Client caches can retain the previous image for up to 60 seconds.
