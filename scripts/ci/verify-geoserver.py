@@ -146,10 +146,16 @@ def render(catalog: GeoServerCatalog, parameters: dict, filename: str | None = N
 def verify_rendering(catalog: GeoServerCatalog) -> None:
     capabilities = ET.fromstring(catalog.request("GET", f"{WORKSPACE}/wms?service=WMS&version=1.3.0&request=GetCapabilities")[1])
     ns = {"wms": "http://www.opengis.net/wms"}
-    names = [item.text.split(":")[-1] for item in capabilities.findall(".//wms:Layer/wms:Name", ns)]
+    # A virtual workspace may also advertise a named root container. Only leaf
+    # layers represent the actual reference feature types in this catalog.
+    names = []
+    for item in capabilities.findall(".//wms:Layer", ns):
+        name = item.find("wms:Name", ns)
+        if item.find("wms:Layer", ns) is None and name is not None:
+            names.append(name.text.split(":")[-1])
     expected = [item["name"] for item in DEFINITION["layers"]]
     if sorted(names) != sorted(expected):
-        raise RuntimeError("Capabilities do not advertise exactly the three reference layers.")
+        raise RuntimeError("Capabilities leaf layers differ from the reference catalog: " + repr(names))
     advertised = {item.text for item in capabilities.findall(".//wms:CRS", ns)}
     if not {"EPSG:4326", "EPSG:3857"}.issubset(advertised):
         raise RuntimeError("Expected geographic/projected CRS is not advertised.")
