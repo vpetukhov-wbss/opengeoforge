@@ -40,9 +40,12 @@ must enforce their own authenticated route/query bounds before any public exposu
 Disk expiration uses GWC's explicit `CACHE_NEVER_EXPIRE` value **-2**. Quota eviction and
 explicit truncation still remove tiles when time-based expiration is disabled.
 
-Use `reference/gwc/service/wmts` for the isolated workspace's tile requests; the global
-`gwc/service/wmts` endpoint must not expose these isolated layers. The authenticated
-internal transport also supports GWC REST and WMTS, bounds responses to
+Use `reference/gwc/service/wmts` for consistent rendering in this workspace. GeoServer
+catalog isolation is **not GWC authorization**: the pinned server can serve an already
+cached tile through the global `gwc/service/wmts` path without an internal WMS render.
+CI records this with authenticated internal requests. Both routes remain private; future
+public layer authorization belongs at the Gateway, and must not rely on workspace isolation.
+The authenticated internal transport also supports GWC REST and WMTS, bounds responses to
 1 MiB/30 seconds, follows no redirects and keeps credentials out of argv and logs. Inspect
 `gwc/rest/gridsets/<grid>.xml`, `gwc/rest/layers/<layer>.xml` and
 `gwc/rest/diskquota.xml` through `GeoServerCatalog` in the same private stack. Do not export
@@ -107,7 +110,8 @@ after real PostGIS and GeoServer checks. It verifies:
 
 - effective quota and layer settings, repeated reconciliation and restart persistence;
 - seed of all three layers at z16 and real PNG cache HITs, at most 108 candidate tiles total;
-- rejection of JPEG, another CRS grid, zooms 11/17, an out-of-region tile and global access to the isolated layers;
+- rejection of JPEG, another CRS grid, zooms 11/17 and an out-of-region tile;
+- observed authenticated cache reuse on the private global route, without treating workspace isolation as authorization;
 - actual tile eviction after temporarily reducing the point-layer quota to 1 KiB;
 - truncate to zero PNG files and reseed, then preservation across restart;
 - removal/recreation of exactly the tile volume identified from the GeoServer mount;

@@ -33,6 +33,9 @@ limit: keep disk headroom and monitor free space before production. An explicit 
 quota is excluded from the global pool; the three 64-MiB layer targets plus a separate
 64-MiB fallback pool total 256 MiB of configured targets, excluding metadata/overshoot.
 
+Catalog workspace isolation is not a GWC security boundary: cached tiles can be reused on
+the private global WMTS path. Keep GWC private and require future Gateway layer authorization.
+
 The provisioner refuses geometry changes to an existing named grid. Introduce a new grid
 version and explicitly retire old cached data in a reviewed migration. Style/data changes
 need bounded truncate/rebuild; automated edit invalidation remains #19.

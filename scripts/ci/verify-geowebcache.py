@@ -212,9 +212,13 @@ def main() -> None:
     for changes in ({"FORMAT": "image/jpeg"}, {"TILEMATRIXSET": "EPSG:4326"},
                     {"TILEMATRIX": 11}, {"TILEMATRIX": 17}, {"TILECOL": 0, "TILEROW": 0}):
         tile(catalog, POLICY["layers"][0], changes=changes, expected=400)
-    tile(catalog, POLICY["layers"][0], workspace=False, expected=400)
+    # Catalog workspace isolation does not protect an already cached GWC tile:
+    # the private global route can reuse it without dispatching a WMS render.
+    global_cache_result = tile(catalog, POLICY["layers"][0], workspace=False)[1]
+    if global_cache_result != "HIT":
+        raise RuntimeError("Private global WMTS did not reuse the existing reference tile.")
     eviction = verify_eviction(catalog)
-    print(f"Seeded {seeded} bounded reference PNGs; five allowlist rejections, workspace isolation and actual LRU eviction passed.", flush=True)
+    print(f"Seeded {seeded} bounded reference PNGs; five allowlist rejections and actual LRU eviction passed.", flush=True)
     for layer in POLICY["layers"]:
         operations.append(operate(catalog, layer, 16, "truncate"))
     if stored_tiles() != 0:
@@ -241,7 +245,8 @@ def main() -> None:
     evidence = {"policy": POLICY, "effective": initial, "seededTiles": seeded, "operations": operations,
                 "eviction": eviction, "spatialDigestBeforeAndAfter": before,
                 "restartPersistence": True, "tileVolumeLossRecovery": True,
-                "allowlistRejections": 5, "globalWorkspaceIsolation": True, "recoveryCacheResults": ["MISS", "HIT"]}
+                "allowlistRejections": 5, "privateGlobalCacheResult": global_cache_result,
+                "recoveryCacheResults": ["MISS", "HIT"]}
     (OUTPUT / "tile-cache-evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")
     print("Reference tile acceptance passed: bounded seed/truncate/reseed, allowlist rejection, real LRU eviction, restart and tile-volume loss/rebuild; PostGIS unchanged.")
 
