@@ -1,0 +1,116 @@
+name: ${COMPOSE_PROJECT_NAME:-opengeoforge-dev}
+
+services:
+  postgres:
+    image: postgis/postgis:18-3.7@sha256:50e0ff06abeb94b6722ec9b64ae06adea4271b0c7f200934b81be72a2d7a827a
+    platform: linux/amd64
+    environment:
+      POSTGRES_DB: opengeoforge
+      POSTGRES_USER: opengeoforge_bootstrap
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    secrets:
+      - postgres_password
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    networks: [private]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+    restart: unless-stopped
+    mem_limit: 768m
+    cpus: 1.0
+    pids_limit: 256
+    logging: &bounded-logging
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+
+  geoserver:
+    image: docker.osgeo.org/geoserver:3.0.2@sha256:5a372d4988116e8f62c71ae5ff6eb8d433967697670fb1dec15379bf476721fe
+    platform: linux/amd64
+    environment:
+      GEOSERVER_ADMIN_USER: opengeoforge_admin
+      GEOSERVER_ADMIN_PASSWORD_FILE: /run/secrets/geoserver_password
+      GEOSERVER_DATA_DIR: /opt/geoserver_data
+      SKIP_DEMO_DATA: 'true'
+      INSTALL_EXTENSIONS: 'false'
+      CORS_ENABLED: 'false'
+      RUN_UNPRIVILEGED: 'true'
+      EXTRA_JAVA_OPTS: -Xms256m -Xmx1024m -DGEOWEBCACHE_CACHE_DIR=/opt/geowebcache
+    secrets:
+      - geoserver_password
+    volumes:
+      - geoserver_data:/opt/geoserver_data
+      - geowebcache_tiles:/opt/geowebcache
+    networks: [private]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - curl
+        - --fail
+        - --silent
+        - --show-error
+        - --max-time
+        - '10'
+        - --output
+        - /dev/null
+        - http://localhost:8080/geoserver/ows?service=WMS&version=1.3.0&request=GetCapabilities
+      interval: 10s
+      timeout: 15s
+      retries: 24
+      start_period: 60s
+    restart: unless-stopped
+    mem_limit: 2g
+    cpus: 2.0
+    pids_limit: 512
+    logging: *bounded-logging
+
+  redis:
+    image: redis:8.12.1-alpine@sha256:87c61606a75b9881ae72965b6c1e3a6d676294877cad108035812c34b06b7434
+    platform: linux/amd64
+    entrypoint: [sh, /opt/opengeoforge/redis-entrypoint.sh]
+    secrets:
+      - redis_password
+    volumes:
+      - ./deploy/development/redis-entrypoint.sh:/opt/opengeoforge/redis-entrypoint.sh:ro
+    tmpfs:
+      - /run/redis
+      - /data
+    networks: [private]
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'REDISCLI_AUTH="$$(cat /run/secrets/redis_password)" redis-cli --no-auth-warning ping | grep -qx PONG'
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 128
+    logging: *bounded-logging
+
+networks:
+  private:
+    internal: true
+
+volumes:
+  postgres_data:
+  geoserver_data:
+  geowebcache_tiles:
+
+secrets:
+  postgres_password:
+    file: ./.local/development/secrets/postgres_password
+  geoserver_password:
+    file: ./.local/development/secrets/geoserver_password
+  redis_password:
+    file: ./.local/development/secrets/redis_password

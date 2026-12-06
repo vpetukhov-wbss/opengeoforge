@@ -452,3 +452,7 @@ data/**/*.cpg
 **/exports/
 *.dump
 *.backup
+
+# Local development credentials and runtime configuration
+.env
+.local/

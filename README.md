@@ -165,6 +165,7 @@ require them. Rollback of this foundation is a code revert; there are no databas
 - [Reference client architecture](docs/frontend/reference-client-architecture.md)
 - [Headless/backend-only service mode](docs/api/headless-backend-service.md)
 - [API standards](docs/standards/api.md)
+- [Local private development stack](docs/development/local-stack.md)
 - [Production deployment](docs/deployment/production.md)
 - [Production readiness](docs/operations/production-readiness.md)
 - [Contributing](CONTRIBUTING.md)

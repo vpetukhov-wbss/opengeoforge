@@ -1,0 +1,5 @@
+# Explicit local administration overlay; never include this in a public deployment.
+services:
+  geoserver:
+    ports:
+      - '127.0.0.1:${GEOSERVER_ADMIN_PORT:-8081}:8080'

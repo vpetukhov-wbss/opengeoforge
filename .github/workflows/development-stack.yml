@@ -1,0 +1,45 @@
+name: Development stack
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify-stack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      COMPOSE_PROJECT_NAME: opengeoforge-ci-${{ github.run_id }}-${{ github.run_attempt }}
+      DOCKER_CONFIG: /tmp/opengeoforge-docker-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install verified Docker Compose 5.8.1
+        run: |
+          mkdir -p "$DOCKER_CONFIG/cli-plugins"
+          curl --fail --silent --show-error --location \
+            https://github.com/docker/compose/releases/download/v5.8.1/docker-compose-linux-x86_64 \
+            --output "$DOCKER_CONFIG/cli-plugins/docker-compose"
+          printf 'cf2713394ca63900da5d00e0be12045634cea93a504e1ab2f2ae24eed7f2d359  %s\n' \
+            "$DOCKER_CONFIG/cli-plugins/docker-compose" | sha256sum --check
+          chmod +x "$DOCKER_CONFIG/cli-plugins/docker-compose"
+          docker compose version
+      - name: Create isolated ephemeral credentials
+        run: python3 scripts/dev/init.py
+      - name: Validate private and local-admin configurations
+        run: |
+          docker compose --file compose.yaml config --quiet
+          docker compose --file compose.yaml --file compose.admin.yaml config --quiet
+      - name: Verify startup, private ports and restart persistence
+        run: bash scripts/dev/verify-stack.sh
+      - name: Show health state on failure
+        if: failure()
+        run: docker compose --file compose.yaml ps --all
+      - name: Remove this ephemeral CI stack
+        if: always()
+        run: docker compose --file compose.yaml down --volumes --remove-orphans
