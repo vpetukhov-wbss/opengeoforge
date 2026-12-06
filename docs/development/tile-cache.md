@@ -37,9 +37,8 @@ coverage: `minCachedLevel`/`maxCachedLevel` alone would allow uncached pass-thro
 other zooms. These are private service settings, not public Gateway authorization; #14/#15
 must enforce their own authenticated route/query bounds before any public exposure.
 
-Disk expiration uses GWC's `CACHE_NEVER_EXPIRE` value **-2**. Zero would make an existing
-tile immediately stale; it does not mean unlimited lifetime. Quota eviction and explicit
-truncation still remove tiles when time-based expiration is disabled.
+Disk expiration uses GWC's explicit `CACHE_NEVER_EXPIRE` value **-2**. Quota eviction and
+explicit truncation still remove tiles when time-based expiration is disabled.
 
 Use `reference/gwc/service/wmts` for the isolated workspace's tile requests; the global
 `gwc/service/wmts` endpoint must not expose these isolated layers. The authenticated
@@ -80,8 +79,10 @@ python3 scripts/geowebcache/maintain.py reseed reference:reference_points --zoom
 `seed` populates missing tiles; `truncate` removes the bounded tiles; `reseed` renders them
 again. Repeat for lines/polygons or other supported zooms as needed. The command checks
 for existing pending/running work on that layer, submits one thread and polls task status.
-It fails on an aborted task or a 180-second polling timeout. A client timeout does not
-cancel the server job; inspect `gwc/rest/seed/<layer>.json` before retrying. Serialize
+Maintenance also uses the workspace-prefixed `reference/gwc/rest/seed/<layer>` route,
+preserving the workspace context when the seeder makes its internal WMS request. It fails
+on an aborted task or a 180-second polling timeout. A client timeout does not cancel the
+server job; inspect `reference/gwc/rest/seed/<layer>.xml` before retrying. Serialize
 operators to avoid the preflight/submission race; this is not a distributed job scheduler.
 
 After a reference style or source-data change, truncate every affected supported zoom

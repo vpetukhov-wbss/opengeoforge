@@ -107,7 +107,7 @@ def tile(catalog: GeoServerCatalog, layer: str, *, changes: dict | None = None, 
     if status != expected:
         # Service exception enum/locator only; never print internal diagnostic text.
         code = locator = "unknown"
-        if status == 400:
+        if status == 400 and headers.get("content-type", "").startswith("text/xml"):
             exception = ET.fromstring(payload).find(".//{*}Exception")
             if exception is not None:
                 candidate = exception.get("exceptionCode", "")
@@ -125,7 +125,12 @@ def tile(catalog: GeoServerCatalog, layer: str, *, changes: dict | None = None, 
         if result not in ("HIT", "MISS"):
             raise RuntimeError("WMTS cache-result evidence is missing: " + result)
         return payload, result
-    if payload.startswith(b"\x89PNG") or "Exception" not in ET.fromstring(payload).tag:
+    if (changes or {}).get("FORMAT") == "image/jpeg":
+        # GeoServerTileLayer rejects unsupported formats with HTTP 400 text/plain;
+        # WMTS parameter/coverage failures use an OWS exception document instead.
+        if payload.decode() != f"image/jpeg is not a supported format for {layer}":
+            raise RuntimeError("JPEG was not rejected by the managed format allowlist.")
+    elif payload.startswith(b"\x89PNG") or "Exception" not in ET.fromstring(payload).tag:
         raise RuntimeError("Non-allowlisted request did not return a service exception.")
     return payload, "rejected"
 
