@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gwcQuotaConfiguration>
+  <enabled>true</enabled>
+  <cacheCleanUpFrequency>10</cacheCleanUpFrequency>
+  <cacheCleanUpUnits>SECONDS</cacheCleanUpUnits>
+  <maxConcurrentCleanUps>1</maxConcurrentCleanUps>
+  <globalExpirationPolicyName>LRU</globalExpirationPolicyName>
+  <globalQuota><value>64</value><units>MiB</units></globalQuota>
+  <layerQuotas>
+    <LayerQuota>
+      <layer>reference:reference_points</layer>
+      <expirationPolicyName>LRU</expirationPolicyName>
+      <quota><value>64</value><units>MiB</units></quota>
+    </LayerQuota>
+    <LayerQuota>
+      <layer>reference:reference_lines</layer>
+      <expirationPolicyName>LRU</expirationPolicyName>
+      <quota><value>64</value><units>MiB</units></quota>
+    </LayerQuota>
+    <LayerQuota>
+      <layer>reference:reference_polygons</layer>
+      <expirationPolicyName>LRU</expirationPolicyName>
+      <quota><value>64</value><units>MiB</units></quota>
+    </LayerQuota>
+  </layerQuotas>
+</gwcQuotaConfiguration>

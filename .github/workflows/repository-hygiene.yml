@@ -54,5 +54,6 @@ jobs:
         run: |
           bash -n scripts/quality-gate.sh scripts/ci/verify-private-stack.sh scripts/dev/verify-stack.sh scripts/db/bootstrap.sh
           sh -n deploy/development/redis-entrypoint.sh deploy/development/geoserver-http.sh
-          python3 -W error -m py_compile scripts/db/migrate.py scripts/ci/verify-spatial.py scripts/ci/verify-geoserver.py scripts/geoserver/catalog.py scripts/geoserver/provision.py scripts/dev/init.py
+          python3 -W error -m py_compile scripts/db/migrate.py scripts/ci/verify-spatial.py scripts/ci/verify-geoserver.py scripts/ci/verify-geowebcache.py scripts/geowebcache/*.py scripts/geoserver/catalog.py scripts/geoserver/provision.py scripts/dev/init.py
           python3 -c 'from pathlib import Path; import xml.etree.ElementTree as ET; [ET.parse(p) for p in Path("deploy/geoserver/styles").glob("*.sld")]'
+          python3 -c 'from pathlib import Path; import xml.etree.ElementTree as ET; [ET.parse(p) for p in Path("deploy/geowebcache").glob("*.xml")]'

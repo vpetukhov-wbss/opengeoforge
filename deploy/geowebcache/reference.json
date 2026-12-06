@@ -1,0 +1,15 @@
+{
+  "grid": "opengeoforge-webmercator-v2",
+  "crs": "EPSG:3857",
+  "tileSize": 256,
+  "zoomStart": 12,
+  "zoomStop": 16,
+  "bounds4326": [23.31, 42.69, 23.34, 42.71],
+  "format": "image/png",
+  "maxTilesPerOperation": 64,
+  "layers": [
+    "reference:reference_points",
+    "reference:reference_lines",
+    "reference:reference_polygons"
+  ]
+}

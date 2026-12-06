@@ -446,6 +446,14 @@ data/**/*.prj
 data/**/*.cpg
 **/geoserver-data/
 **/geowebcache/
+# Versioned policy and tooling are distinct from runtime tile directories.
+!/deploy/geowebcache/
+/deploy/geowebcache/*
+!/deploy/geowebcache/*.json
+!/deploy/geowebcache/*.xml
+!/scripts/geowebcache/
+/scripts/geowebcache/*
+!/scripts/geowebcache/*.py
 **/postgres-data/
 **/redis-data/
 **/backups/
