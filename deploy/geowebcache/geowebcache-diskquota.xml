@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <gwcQuotaConfiguration>
   <enabled>true</enabled>
-  <diskBlockSize>4096</diskBlockSize>
   <cacheCleanUpFrequency>10</cacheCleanUpFrequency>
   <cacheCleanUpUnits>SECONDS</cacheCleanUpUnits>
   <maxConcurrentCleanUps>1</maxConcurrentCleanUps>

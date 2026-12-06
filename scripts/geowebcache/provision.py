@@ -24,6 +24,10 @@ def main() -> None:
             desired = [float(node.text) for node in expected.findall(name)]
             if len(actual) != len(desired) or any(abs(a - b) > 1e-8 for a, b in zip(actual, desired)):
                 raise RuntimeError("Managed grid geometry drift: refusing implicit tile invalidation.")
+        if [node.text for node in current.findall("scaleNames/string")] != [
+            node.text for node in expected.findall("scaleNames/string")
+        ]:
+            raise RuntimeError("Managed matrix-name drift: use a new versioned grid name.")
     for layer in POLICY["layers"]:
         path = f"gwc/rest/layers/{layer}.xml"
         document = layer_definition(ET.fromstring(catalog.request("GET", path)[1]))

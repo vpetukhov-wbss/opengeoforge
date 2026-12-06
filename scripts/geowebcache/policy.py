@@ -61,7 +61,7 @@ def layer_definition(document: ET.Element) -> ET.Element:
         if node is None:
             node = ET.SubElement(document, name)
         node.text = value
-    for name in ("mimeFormats", "gridSubsets", "metaWidthHeight", "parameterFilters"):
+    for name in ("mimeFormats", "gridSubsets", "metaWidthHeight", "parameterFilters", "expireCacheList", "blobStoreId"):
         for node in document.findall(name):
             document.remove(node)
     ET.SubElement(ET.SubElement(document, "mimeFormats"), "string").text = POLICY["format"]

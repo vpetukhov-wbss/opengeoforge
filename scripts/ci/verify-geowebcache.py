@@ -39,19 +39,25 @@ def quota_snapshot(catalog: GeoServerCatalog) -> dict:
     for node in effective.iter():
         node.tag = node.tag.split("}")[-1]
     desired = ET.parse(QUOTA).getroot()
-    paths = ["enabled", "diskBlockSize", "cacheCleanUpFrequency", "cacheCleanUpUnits",
-             "maxConcurrentCleanUps", "globalExpirationPolicyName", "globalQuota/value", "globalQuota/units"]
+    paths = ["enabled", "cacheCleanUpFrequency", "cacheCleanUpUnits",
+             "maxConcurrentCleanUps", "globalExpirationPolicyName"]
     state = {path: effective.findtext(path) for path in paths}
     if state != {path: desired.findtext(path) for path in paths}:
         raise RuntimeError("Effective disk quota settings differ from the committed policy: " + repr(state))
-    layer_paths = ["expirationPolicyName", "quota/value", "quota/units"]
-    quotas = {node.findtext("layer"): {path: node.findtext(path) for path in layer_paths}
-              for node in effective.findall("layerQuotas/LayerQuota")}
-    expected = {node.findtext("layer"): {path: node.findtext(path) for path in layer_paths}
+    # This pinned REST serializer exposes Quota.bytes and Java class element
+    # names, unlike ConfigLoader's value/units aliases in the persistent XML.
+    quota_bytes = int(effective.findtext("globalQuota/bytes", "-1"))
+    if quota_bytes != 64 * 1024 * 1024:
+        raise RuntimeError("Effective global quota byte count differs from 64 MiB.")
+    quotas = {node.findtext("layer"): {"policy": node.findtext("expirationPolicyName"),
+                                      "bytes": int(node.findtext("quota/bytes", "-1"))}
+              for node in effective.findall("layerQuotas/*")}
+    expected = {node.findtext("layer"): {"policy": node.findtext("expirationPolicyName"),
+                                        "bytes": int(node.findtext("quota/value")) * 1024 * 1024}
                 for node in desired.findall("layerQuotas/LayerQuota")}
     if quotas != expected:
         raise RuntimeError("Effective per-layer quotas differ from the committed policy.")
-    return dict(state, layers=quotas)
+    return dict(state, globalQuotaBytes=quota_bytes, layers=quotas)
 
 
 def snapshot(catalog: GeoServerCatalog) -> dict:
@@ -63,6 +69,9 @@ def snapshot(catalog: GeoServerCatalog) -> dict:
             raise RuntimeError("Unexpected tile-layer identity or rendering bounds.")
         if values["expireCache"] != "0" or values["expireClients"] != "60":
             raise RuntimeError("Tile expiration policy drift.")
+        filters = layer.find("parameterFilters")
+        if (filters is not None and len(filters)) or layer.findtext("blobStoreId"):
+            raise RuntimeError("Unexpected parameter variants or non-default tile blob store.")
         formats = [node.text for node in layer.findall("mimeFormats/string")]
         subsets = layer.findall("gridSubsets/gridSubset")
         meta = [node.text for node in layer.findall("metaWidthHeight/int")]
@@ -170,6 +179,7 @@ def main() -> None:
     provision()
     if snapshot(catalog) != initial:
         raise RuntimeError("Repeated tile provisioning changed effective settings.")
+    print("Effective LRU quotas and repeated tile-layer reconciliation passed.", flush=True)
     operations = []
     for layer in POLICY["layers"]:
         operations.append(operate(catalog, layer, 16, "seed"))
@@ -184,6 +194,7 @@ def main() -> None:
                     {"TILEMATRIX": 11}, {"TILEMATRIX": 17}, {"TILECOL": 0, "TILEROW": 0}):
         tile(catalog, POLICY["layers"][0], changes=changes, expected=400)
     eviction = verify_eviction(catalog)
+    print(f"Seeded {seeded} bounded reference PNGs; five allowlist rejections and actual LRU eviction passed.", flush=True)
     for layer in POLICY["layers"]:
         operations.append(operate(catalog, layer, 16, "truncate"))
     if stored_tiles() != 0:
@@ -195,6 +206,7 @@ def main() -> None:
     restart()
     if snapshot(catalog) != initial or tile(catalog, POLICY["layers"][0])[1] != "HIT":
         raise RuntimeError("Tile policy/data did not survive restart.")
+    print("Truncate/reseed and tile/policy restart persistence passed.", flush=True)
     lose_tile_volume()
     if spatial_digest() != before or stored_tiles() != 0:
         raise RuntimeError("Tile-volume loss affected authoritative data or did not empty the cache.")

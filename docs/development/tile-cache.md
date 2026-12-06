@@ -46,7 +46,8 @@ full server/catalog configuration or add public admin ports.
 ## Disk quota and eviction
 
 [`geowebcache-diskquota.xml`](../../deploy/geowebcache/geowebcache-diskquota.xml) enables
-LRU eviction, 4096-byte accounting blocks, checks every 10 seconds and one cleanup worker.
+LRU eviction, checks every 10 seconds and one cleanup worker. This pin accounts tile-blob
+bytes; the legacy `diskBlockSize` field is no longer an effective setting.
 Each reference layer has a 64-MiB target. The separate global 64-MiB pool applies to layers
 without an explicit quota; it does **not** cap the three explicit targets. Their configured
 sum plus fallback is 256 MiB. Metadata, quota indexes, filesystem allocation and temporary
