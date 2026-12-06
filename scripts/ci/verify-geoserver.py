@@ -46,8 +46,9 @@ def resource_names(document: dict, collection: str, singular: str) -> list[str]:
 def snapshot(catalog: GeoServerCatalog) -> dict:
     workspace = catalog.get(f"{BASE}.json")["workspace"]
     namespace = catalog.get(f"rest/namespaces/{WORKSPACE}.json")["namespace"]
-    if workspace.get("isolated") is not True or namespace["uri"] != DEFINITION["namespace"]:
-        raise RuntimeError("Reference workspace isolation/namespace drift.")
+    if workspace.get("isolated") is not True or namespace.get("isolated") is not True or namespace["uri"] != DEFINITION["namespace"]:
+        raise RuntimeError(f"Reference workspace isolation/namespace drift: workspace={workspace.get('isolated')}, "
+                           f"namespace={namespace.get('isolated')}, URI={namespace['uri']}")
     store = catalog.get(f"{STORE}.json")["dataStore"]
     entries = {item["@key"]: (str(item["$"]).lower() if isinstance(item["$"], bool) else str(item["$"]))
                for item in store["connectionParameters"]["entry"]}

@@ -17,7 +17,11 @@ def provision() -> None:
     catalog = GeoServerCatalog()
     base = f"rest/workspaces/{workspace}"
     catalog.upsert(base + ".json", "rest/workspaces", {"workspace": {"name": workspace, "isolated": True}})
-    catalog.put(f"rest/namespaces/{workspace}.json", {"namespace": {"prefix": workspace, "uri": definition["namespace"]}})
+    # GeoServer synchronizes isolation between a workspace and its namespace.
+    # Include the primitive flag in both updates instead of resetting it to false.
+    catalog.put(f"rest/namespaces/{workspace}.json", {"namespace": {
+        "prefix": workspace, "uri": definition["namespace"], "isolated": True,
+    }})
 
     entries = dict(definition["connection"], passwd=password, namespace=definition["namespace"])
     datastore = {"dataStore": {"name": store, "enabled": True,
