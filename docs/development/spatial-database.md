@@ -60,7 +60,8 @@ The runner holds a transaction-scoped advisory lock and checks a contiguous, SHA
 history in `migrations.history`. All pending DDL, seed data and history changes commit
 together. Lock/statement/process timeouts bound waits; failures roll back. Unknown versions,
 edited applied files, history gaps and downgrade requests fail. Add new numbered SQL files
-instead of changing an applied file. Files contain SQL without transaction control; the
+instead of changing an applied file. Git attributes keep SQL line endings at LF so checksums
+are stable across operating systems. Files contain SQL without transaction control; the
 runner owns the transaction. Git/PR review is the trust boundary for executable migrations.
 
 The documented incremental path is schema `001` to fixture `002`:
@@ -117,7 +118,10 @@ schema. CI checks:
 - rejected type/SRID/Z/M/empty/invalid/out-of-bounds/oversized input, version predicates,
   known coordinates, topology, winding, provenance and a CRS round trip;
 - natural GiST plans through each render view with 20,000 temporary rows per shape,
-  without disabling sequential scans. All scale/write fixtures roll back.
+  without disabling sequential scans. The CI bootstrap administrator creates scale rows
+  in a transaction, then uses `SET LOCAL ROLE` to inspect plans as the render role in that
+  same transaction. Migration/application logins gain no role-switching privilege.
+  All scale/write fixtures roll back.
 
 Only the three reference features and migration history remain. CI removes its uniquely
 named disposable volumes at the end. Local syntax/Compose parsing cannot replace these

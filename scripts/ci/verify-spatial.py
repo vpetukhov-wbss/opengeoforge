@@ -10,6 +10,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 ACTORS = {
+    "bootstrap": "postgres_password",
     "migrator": "migration_password",
     "app_writer": "app_writer_password",
     "render_reader": "render_reader_password",
@@ -22,7 +23,7 @@ def query_as(actor: str, sql: str, expected_state: str | None = None) -> str:
     command = (
         f'export PGPASSWORD="$(cat /run/secrets/{password_file})"; '
         f'exec psql -X -qAt -h 127.0.0.1 -U opengeoforge_{actor} -d opengeoforge '
-        '-v ON_ERROR_STOP=1 -v VERBOSITY=sqlstate'
+        '-v ON_ERROR_STOP=1 -v VERBOSITY=verbose'
     )
     result = subprocess.run(
         ["docker", "compose", "--file", "compose.yaml", "exec", "-T", "postgres", "sh", "-ec", command],
@@ -217,7 +218,9 @@ def verify_indexes() -> None:
     for table, expression in zip(TABLES, expressions):
         # A tiny fixture can legitimately use a sequential scan. Exercise the normal
         # planner with 20,000 distributed rows; do not force enable_seqscan=off.
-        plan = json.loads(query_as("migrator", f"""
+        # Only the CI bootstrap administrator may SET ROLE. Never give the
+        # production-shaped migration login membership of an application role.
+        plan = json.loads(query_as("bootstrap", f"""
 BEGIN;
 SET LOCAL statement_timeout = '60s';
 INSERT INTO features.{table}(name, source_id, geom)
