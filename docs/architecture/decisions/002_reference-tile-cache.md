@@ -13,6 +13,13 @@ Warm this small region synchronously through the isolated workspace WMTS endpoin
 use native GWC REST only for bounded truncation. This keeps rendering on the same
 workspace/style boundary as normal tile requests without background seed job management.
 
+Use only the five resolutions corresponding to web zooms 12–16, named `12` … `16` in
+WMTS, with internal GWC indices 0–4. In the pinned implementation,
+[`PagePyramid.toGridCoverage`](https://github.com/GeoWebCache/geowebcache/blob/2.0.2/geowebcache/diskquota/core/src/main/java/org/geowebcache/diskquota/storage/PagePyramid.java)
+allocates an array by subset level count and indexes it by internal level. A subset starting
+at internal level 12 can therefore break quota eviction. Contiguous zero-based internal
+levels preserve the intended external matrix names and avoid changing the image pin.
+
 Enable LRU disk quotas from a committed XML policy. In the pinned GWC implementation,
 the diskquota REST PUT updates the in-memory config but neither saves it nor reschedules
 the monitor. Therefore the private operator command atomically installs that one XML file

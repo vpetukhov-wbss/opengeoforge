@@ -32,8 +32,9 @@ def operate(catalog: GeoServerCatalog, layer: str, zoom: int, operation: str) ->
     started = time.monotonic()
     if operation in ("truncate", "reseed"):
         request = ET.Element("seedRequest")
-        for name, value in {"name": layer, "gridSetId": POLICY["grid"], "zoomStart": zoom,
-                            "zoomStop": zoom, "format": POLICY["format"], "type": "truncate",
+        native_index = zoom - POLICY["zoomStart"]
+        for name, value in {"name": layer, "gridSetId": POLICY["grid"], "zoomStart": native_index,
+                            "zoomStop": native_index, "format": POLICY["format"], "type": "truncate",
                             "threadCount": 1}.items():
             ET.SubElement(request, name).text = str(value)
         coords = ET.SubElement(ET.SubElement(request, "bounds"), "coords")

@@ -79,15 +79,17 @@ def snapshot(catalog: GeoServerCatalog) -> dict:
         if formats != [POLICY["format"]] or len(subsets) != 1 or meta != ["1", "1"]:
             raise RuntimeError("Tile format/grid/metatile allowlist drift.")
         subset = subsets[0]
-        for key, value in {"gridSetName": POLICY["grid"], "zoomStart": POLICY["zoomStart"],
-                           "zoomStop": POLICY["zoomStop"], "minCachedLevel": POLICY["zoomStart"],
-                           "maxCachedLevel": POLICY["zoomStop"]}.items():
+        last_index = POLICY["zoomStop"] - POLICY["zoomStart"]
+        for key, value in {"gridSetName": POLICY["grid"], "zoomStart": 0,
+                           "zoomStop": last_index, "minCachedLevel": 0,
+                           "maxCachedLevel": last_index}.items():
             if subset.findtext(key) != str(value):
                 raise RuntimeError(f"Tile subset allowlist drift: {key}")
         extent = [float(node.text) for node in subset.findall("extent/coords/double")]
         if len(extent) != 4 or any(abs(a - b) > 1e-7 for a, b in zip(extent, projected_bounds())):
             raise RuntimeError("Tile coverage differs from the bounded reference region.")
-        state["layers"][name] = dict(values, formats=formats, grid=POLICY["grid"], extent=extent, zoom=[12, 16])
+        state["layers"][name] = dict(values, formats=formats, grid=POLICY["grid"], extent=extent,
+                                    wmtsZoom=[POLICY["zoomStart"], POLICY["zoomStop"]], internalLevels=[0, last_index])
     return state
 
 

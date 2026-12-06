@@ -43,7 +43,9 @@ def grid_definition() -> ET.Element:
     ET.SubElement(grid, "alignTopLeft").text = "true"
     resolutions = ET.SubElement(grid, "resolutions")
     scales = ET.SubElement(grid, "scaleNames")
-    for zoom in range(POLICY["zoomStop"] + 1):
+    # External WMTS identifiers retain web zoom labels 12..16, while this custom
+    # grid's internal level indices are contiguous 0..4 for quota page accounting.
+    for zoom in range(POLICY["zoomStart"], POLICY["zoomStop"] + 1):
         ET.SubElement(resolutions, "double").text = repr(2 * HALF_WORLD / POLICY["tileSize"] / 2 ** zoom)
         ET.SubElement(scales, "string").text = str(zoom)
     for name, value in {"metersPerUnit": 1, "pixelSize": 0.00028, "tileHeight": POLICY["tileSize"],
@@ -84,8 +86,9 @@ def layer_definition(document: ET.Element) -> ET.Element:
     coords = ET.SubElement(ET.SubElement(subset, "extent"), "coords")
     for value in projected_bounds():
         ET.SubElement(coords, "double").text = repr(value)
-    for name, value in {"zoomStart": POLICY["zoomStart"], "zoomStop": POLICY["zoomStop"],
-                        "minCachedLevel": POLICY["zoomStart"], "maxCachedLevel": POLICY["zoomStop"]}.items():
+    last_index = POLICY["zoomStop"] - POLICY["zoomStart"]
+    for name, value in {"zoomStart": 0, "zoomStop": last_index,
+                        "minCachedLevel": 0, "maxCachedLevel": last_index}.items():
         ET.SubElement(subset, name).text = str(value)
     return document
 

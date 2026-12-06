@@ -1,5 +1,5 @@
 {
-  "grid": "opengeoforge-webmercator-v1",
+  "grid": "opengeoforge-webmercator-v2",
   "crs": "EPSG:3857",
   "tileSize": 256,
   "zoomStart": 12,

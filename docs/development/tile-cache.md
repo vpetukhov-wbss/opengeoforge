@@ -23,7 +23,7 @@ not restart the service. Grid geometry drift fails rather than implicitly deleti
 
 | Setting | All three `reference:reference_*` layers |
 | --- | --- |
-| Grid | `opengeoforge-webmercator-v1`, EPSG:3857, world origin, top-left WMTS rows |
+| Grid | `opengeoforge-webmercator-v2`, EPSG:3857, world origin, top-left WMTS rows |
 | Tile / metatile | 256×256 pixels / 1×1 tiles; zero gutter |
 | Format | `image/png` only; default styles, no additional parameter variants |
 | Supported and cached zoom | 12–16 inclusive; matrix identifiers `12` … `16` |
@@ -36,6 +36,13 @@ and tiles outside that coverage are rejected by GWC WMTS. `zoomStart`/`zoomStop`
 coverage: `minCachedLevel`/`maxCachedLevel` alone would allow uncached pass-through at
 other zooms. These are private service settings, not public Gateway authorization; #14/#15
 must enforce their own authenticated route/query bounds before any public exposure.
+
+This custom grid contains exactly five resolutions, with WMTS matrix names `12` … `16`.
+GWC's internal indices are **0 … 4**. Layer `zoomStart`/`zoomStop` and native REST
+truncation use those indices; the operator command and WMTS requests use the matrix names.
+Do not substitute one numbering scheme for the other. The pinned quota implementation
+indexes coverage arrays by the internal level, so a subset beginning at internal level 12
+can break eviction. The five-level grid keeps the external contract and zero-based accounting.
 
 Disk expiration uses GWC's explicit `CACHE_NEVER_EXPIRE` value **-2**. Quota eviction and
 explicit truncation still remove tiles when time-based expiration is disabled.
