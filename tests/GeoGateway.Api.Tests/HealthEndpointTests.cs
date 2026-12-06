@@ -26,7 +26,7 @@ public sealed class HealthEndpointTests
         Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
         Assert.True(response.Headers.CacheControl?.NoStore);
         Assert.Equal(
-            new HealthResponse("OpenGeoForge", "Healthy"),
+            new HealthResponse("CI-negative-proof", "Healthy"),
             await response.Content.ReadFromJsonAsync<HealthResponse>(CancellationToken.None));
     }
 

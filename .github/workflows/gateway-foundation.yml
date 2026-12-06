@@ -19,11 +19,13 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-      - name: Restore
-        run: dotnet restore OpenGeoForge.slnx
-      - name: Build
-        run: dotnet build OpenGeoForge.slnx --no-restore --configuration Release
-      - name: Test HTTP startup and readiness contracts
-        run: dotnet test OpenGeoForge.slnx --no-build --configuration Release
-      - name: Verify formatting
-        run: dotnet format OpenGeoForge.slnx --verify-no-changes --no-restore
+      - name: Restore, build, test and verify formatting
+        run: bash scripts/quality-gate.sh
+      - name: Preserve HTTP test diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gateway-test-results
+          path: artifacts/test-results/*.trx
+          if-no-files-found: warn
+          retention-days: 7

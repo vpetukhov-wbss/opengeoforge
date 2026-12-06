@@ -1,0 +1,12 @@
+.git
+.local
+.env
+.env.*
+artifacts
+.artifacts
+**/bin
+**/obj
+**/TestResults
+**/*.pfx
+**/*.pem
+**/*.key
