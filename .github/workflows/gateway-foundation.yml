@@ -21,11 +21,21 @@ jobs:
           global-json-file: global.json
       - name: Restore, build, test and verify formatting
         run: bash scripts/quality-gate.sh
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.23.0'
+          package-manager-cache: false
+      - name: Generate and exercise the typed headless client
+        run: bash scripts/ci/verify-openapi-client.sh
       - name: Preserve HTTP test diagnostics
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: gateway-test-results
-          path: artifacts/test-results/*.trx
+          path: |
+            artifacts/test-results/*.trx
+            artifacts/openapi/v1.json
+            artifacts/openapi/gateway.log
+            tests/GeoGateway.Client.ContractTests/generated/schema.d.ts
           if-no-files-found: warn
           retention-days: 7
