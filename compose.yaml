@@ -50,6 +50,7 @@ services:
     volumes:
       - geoserver_data:/opt/geoserver_data
       - geowebcache_tiles:/opt/geowebcache
+      - ./deploy/development/geoserver-http.sh:/opt/opengeoforge/geoserver-http.sh:ro
     networks: [private]
     depends_on:
       postgres:

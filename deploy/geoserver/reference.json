@@ -1,0 +1,31 @@
+{
+  "workspace": "reference",
+  "namespace": "urn:opengeoforge:reference",
+  "store": "reference_postgis",
+  "connection": {
+    "dbtype": "postgis",
+    "host": "postgres",
+    "port": "5432",
+    "database": "opengeoforge",
+    "schema": "rendering",
+    "user": "opengeoforge_render_reader",
+    "min connections": "1",
+    "max connections": "4",
+    "validate connections": "true",
+    "preparedStatements": "true",
+    "Expose primary keys": "true"
+  },
+  "wms": {
+    "enabled": true,
+    "title": "OpenGeoForge reference WMS",
+    "srs": {"string": ["4326", "3857"]},
+    "maxRenderingTime": 10,
+    "maxRequestMemory": 16384
+  },
+  "bounds": {"minx": 23.3199, "miny": 42.6962, "maxx": 23.3239, "maxy": 42.6992, "crs": "EPSG:4326"},
+  "layers": [
+    {"name": "reference_points", "title": "Sofia verification point", "style": "reference_points"},
+    {"name": "reference_lines", "title": "Synthetic verification line", "style": "reference_lines"},
+    {"name": "reference_polygons", "title": "Synthetic verification area", "style": "reference_polygons"}
+  ]
+}

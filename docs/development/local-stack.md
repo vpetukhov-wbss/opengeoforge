@@ -2,8 +2,9 @@
 
 This is a single-node development stack, not a production or HA deployment. It starts
 PostGIS, GeoServer with its embedded GeoWebCache, and Redis. The [spatial database procedure](spatial-database.md)
-adds versioned migrations, application/render roles and reference fixtures. Publication,
-styles and GeoWebCache quotas remain #10 and #11. No public edge is included in this profile.
+adds versioned migrations, application/render roles and reference fixtures. The
+[GeoServer reference procedure](geoserver-reference.md) publishes those views with versioned
+SLD styles. GeoWebCache grids/quotas remain #11. No public edge is included in this profile.
 
 ## Prerequisites and version pins
 

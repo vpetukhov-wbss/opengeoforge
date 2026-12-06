@@ -6,7 +6,7 @@ Every pull request and push to `main` runs these existing, deliberately stable c
 | --- | --- |
 | Repository hygiene / `required-files` | Foundation files, SHA-verified actionlint workflow validation and shell syntax |
 | Gateway foundation / `verify` | Pinned SDK restore, Release build, HTTP contract/startup tests, full solution formatting and whitespace |
-| Development stack / `verify-stack` | Compose validation, real PostGIS/GeoServer/GWC/Redis startup/recreation, spatial migration/role/geometry/index checks, plus a non-root Gateway in the private network |
+| Development stack / `verify-stack` | Compose validation, real PostGIS/GeoServer/GWC/Redis startup/recreation, spatial migration/role/index checks, repeatable reference publication/rendering/drift recovery, plus a non-root Gateway in the private network |
 
 Keep the workflow/job names stable when extending checks. This change defines failing or
 passing check runs; it does not change repository branch-protection rules or grant itself
@@ -50,6 +50,11 @@ Compose DNS from the existing Alpine Redis container. Startup polling has a boun
 deadline; a responding server with an unexpected JSON contract fails immediately. Gateway
 host filtering is explicitly set to the private `gateway` hostname in this CI profile.
 No Docker socket or credentials are mounted into the Gateway.
+
+The [GeoServer reference checks](../development/geoserver-reference.md) also retain bounded
+synthetic render PNGs and a sanitized catalog snapshot for seven days. They verify actual
+read-only PostGIS rendering, WMS axis order and catalog drift/restart recovery on the private
+network. They do not expose a public map route or verify GeoWebCache grid/quotas/invalidation.
 
 This verifies deployment connectivity and actual process/HTTP behavior. **The Gateway's
 readiness remains a startup check, not a PostGIS dependency check.** It does not yet execute
