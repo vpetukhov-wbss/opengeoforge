@@ -6,6 +6,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import struct
 import subprocess
 import sys
@@ -15,7 +16,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/geowebcache"))
-from policy import GeoServerCatalog, HALF_WORLD, POLICY, compose, projected_bounds, restart, tile_parameters, xml_get  # noqa: E402
+from policy import GeoServerCatalog, HALF_WORLD, POLICY, compose, install_quota, projected_bounds, restart, tile_parameters, xml_get  # noqa: E402
 from maintain import operate  # noqa: E402
 
 OUTPUT = ROOT / "artifacts/geowebcache"
@@ -157,18 +158,34 @@ def verify_eviction(catalog: GeoServerCatalog) -> dict:
     pressure = ET.parse(QUOTA).getroot()
     pressure.find("layerQuotas/LayerQuota/quota/value").text = "1"
     pressure.find("layerQuotas/LayerQuota/quota/units").text = "KiB"
+    started = time.monotonic()
     try:
-        catalog.request("PUT", "gwc/rest/diskquota.xml", ET.tostring(pressure), content_type="application/xml")
-        started = time.monotonic()
-        while time.monotonic() - started < 120:
+        install_quota(ET.tostring(pressure))
+        restart()
+        effective = xml_get(catalog, "gwc/rest/diskquota.xml")
+        point_quota = next(node for node in effective.findall("layerQuotas/*")
+                           if node.findtext("layer") == POLICY["layers"][0])
+        if int(point_quota.findtext("quota/bytes", "-1")) != 1024:
+            raise RuntimeError("The temporary persistent 1-KiB point quota was not loaded.")
+        deadline = time.monotonic() + 120
+        while time.monotonic() < deadline:
             remaining = stored_tiles()
             if remaining < before:
                 return {"tilesBefore": before, "tilesAfter": remaining,
                         "elapsedSeconds": round(time.monotonic() - started, 2), "temporaryPointQuotaKiB": 1}
             time.sleep(2)
-        raise RuntimeError("Enabled LRU quota did not evict real cached tiles within 120s.")
+        logs = compose("logs", "--no-color", "--tail", "1000", "geoserver").decode(errors="replace")
+        markers = ("Failed to get a quota store", "Error running cache diskquota enforcement task",
+                   "Cache information is still being gathered", "lock acquisition failure",
+                   "user lacks privilege", "Permission denied", "No suitable driver")
+        # Only known marker booleans and exception class names may leave the raw log.
+        diagnostics = {marker: marker.lower() in logs.lower() for marker in markers}
+        diagnostics["exceptionTypes"] = sorted(set(re.findall(
+            r"\b((?:org|java|javax)\.[A-Za-z0-9_.$]+(?:Exception|Error))\b", logs)))
+        raise RuntimeError("Enabled LRU quota did not evict real cached tiles within 120s: " + json.dumps(diagnostics))
     finally:
-        catalog.request("PUT", "gwc/rest/diskquota.xml", QUOTA.read_bytes(), content_type="application/xml")
+        install_quota(QUOTA.read_bytes())
+        restart()
 
 
 def lose_tile_volume() -> None:

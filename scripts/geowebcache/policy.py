@@ -105,3 +105,27 @@ def compose(*args: str, body: bytes | None = None, timeout: int = 60) -> bytes:
 def restart() -> None:
     compose("restart", "geoserver")
     compose("up", "--detach", "--wait", "--wait-timeout", "300", "geoserver", timeout=330)
+
+
+def install_quota(document: bytes) -> bool:
+    # ConfigLoader and the quota-store provider must both reload from the same
+    # persistent policy at startup. REST PUT only mutates the monitor's config.
+    changed = compose("exec", "-T", "--user", "root", "geoserver", "sh", "-ec", """
+target=/opt/geowebcache/geowebcache-diskquota.xml
+before=$(stat -c '%u:%g:%a' /opt/geowebcache)
+chown --reference=/opt/geoserver_data /opt/geowebcache
+chmod u+rwx /opt/geowebcache
+after=$(stat -c '%u:%g:%a' /opt/geowebcache)
+temporary=$(mktemp /opt/geowebcache/.quota.XXXXXX)
+trap 'rm -f "$temporary"' EXIT HUP INT TERM
+cat > "$temporary"
+if test -f "$target" && cmp -s "$temporary" "$target"; then
+  if test "$before" = "$after"; then printf unchanged; else printf changed; fi
+else
+  chmod 644 "$temporary"
+  chown --reference=/opt/geowebcache "$temporary"
+  mv "$temporary" "$target"
+  printf changed
+fi
+""", body=document)
+    return changed == b"changed"

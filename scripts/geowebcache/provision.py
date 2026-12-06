@@ -3,7 +3,7 @@
 
 import xml.etree.ElementTree as ET
 
-from policy import GeoServerCatalog, POLICY, ROOT, compose, grid_definition, layer_definition, restart
+from policy import GeoServerCatalog, POLICY, ROOT, grid_definition, install_quota, layer_definition, restart
 
 
 def main() -> None:
@@ -35,26 +35,7 @@ def main() -> None:
 
     # In GWC 2.0.2 diskquota REST PUT only changes memory. Persist atomically and
     # restart to load both enforcement scheduling and configuration from disk.
-    changed = compose("exec", "-T", "--user", "root", "geoserver", "sh", "-ec", """
-target=/opt/geowebcache/geowebcache-diskquota.xml
-before=$(stat -c '%u:%g:%a' /opt/geowebcache)
-# DefaultStorageFinder silently falls back if the runtime user cannot write here.
-chown --reference=/opt/geoserver_data /opt/geowebcache
-chmod u+rwx /opt/geowebcache
-after=$(stat -c '%u:%g:%a' /opt/geowebcache)
-temporary=$(mktemp /opt/geowebcache/.quota.XXXXXX)
-trap 'rm -f "$temporary"' EXIT HUP INT TERM
-cat > "$temporary"
-if test -f "$target" && cmp -s "$temporary" "$target"; then
-  if test "$before" = "$after"; then printf unchanged; else printf changed; fi
-else
-  chmod 644 "$temporary"
-  chown --reference=/opt/geowebcache "$temporary"
-  mv "$temporary" "$target"
-  printf changed
-fi
-""", body=(ROOT / "deploy/geowebcache/geowebcache-diskquota.xml").read_bytes())
-    if changed == b"changed":
+    if install_quota((ROOT / "deploy/geowebcache/geowebcache-diskquota.xml").read_bytes()):
         restart()
     print("Reference tile allowlist and persistent LRU quotas reconciled.")
 
