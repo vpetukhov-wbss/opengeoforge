@@ -2,8 +2,9 @@
 
 This increment implements #9 for the private **development/CI** Compose stack. It creates
 three native spatial tables, approved rendering views and a tiny synthetic fixture. It
-does not publish GeoServer stores/layers (#10), connect the Gateway to PostGIS (#12–#16),
-or expose public edits (#21). Authenticated application edit slices must still enforce
+can be published using the [GeoServer reference procedure](geoserver-reference.md) from #10.
+It does not connect the Gateway to PostGIS (#12–#16) or expose public edits (#21).
+Authenticated application edit slices must still enforce
 expected version, domain validation, audit and cache invalidation before production use.
 
 ## First use and upgrade from the #6/#8 development stack
