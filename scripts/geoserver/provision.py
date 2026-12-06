@@ -44,7 +44,7 @@ def provision() -> None:
         catalog.upsert(f"{base}/datastores/{store}/featuretypes/{name}.json",
                        f"{base}/datastores/{store}/featuretypes", feature_type)
         catalog.put(f"rest/layers/{workspace}:{name}.json", {"layer": {
-            "enabled": True, "advertised": True, "defaultStyle": {"name": style, "workspace": workspace},
+            "defaultStyle": {"name": style, "workspace": workspace},
         }})
 
     # Workspace-scoped overrides only; other workspaces/global services are untouched.

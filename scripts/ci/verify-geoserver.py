@@ -67,13 +67,15 @@ def snapshot(catalog: GeoServerCatalog) -> dict:
         name, style = layer["name"], layer["style"]
         feature_type = catalog.get(f"{STORE}/featuretypes/{name}.json")["featureType"]
         for key, expected in {"name": name, "nativeName": name, "title": layer["title"],
-                              "srs": "EPSG:4326", "projectionPolicy": "NONE", "enabled": True}.items():
+                              "srs": "EPSG:4326", "projectionPolicy": "NONE", "enabled": True, "advertised": True}.items():
             if feature_type.get(key) != expected:
                 raise RuntimeError(f"Reference feature type drift: {name}/{key}")
         published = catalog.get(f"rest/layers/{WORKSPACE}:{name}.json")["layer"]
         default = published["defaultStyle"]
-        if published.get("enabled") is not True or default["name"].split(":")[-1] != style:
-            raise RuntimeError(f"Reference layer/default style drift: {name}")
+        # GeoServer serializes enabled/advertised on the underlying feature type;
+        # LayerInfo's forwarding fields are transient and absent from this GET.
+        if default["name"].split(":")[-1] != style:
+            raise RuntimeError(f"Reference default style drift: {name}")
         if f"/workspaces/{WORKSPACE}/styles/" not in default.get("href", ""):
             raise RuntimeError("Default style did not resolve in the managed workspace.")
         state["layers"][name] = {key: feature_type.get(key) for key in (
@@ -191,8 +193,7 @@ def main() -> None:
     print("Two authenticated provisioning runs produce the same three layers/styles with the read-only render store.")
 
     # Change only this disposable project's managed catalog, never application data.
-    catalog.put(f"{STORE}/featuretypes/reference_points.json", {"featureType": {"title": "CI catalog drift"}})
-    catalog.put(f"rest/layers/{WORKSPACE}:reference_points.json", {"layer": {"enabled": False}})
+    catalog.put(f"{STORE}/featuretypes/reference_points.json", {"featureType": {"title": "CI catalog drift", "enabled": False}})
     content = (ROOT / "deploy/geoserver/styles/reference_points.sld").read_bytes().replace(b"#d62828", b"#000000")
     catalog.request("PUT", f"{BASE}/styles/reference_points.sld", content, content_type="application/vnd.ogc.sld+xml")
     run_provision()
