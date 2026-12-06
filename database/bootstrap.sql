@@ -1,0 +1,40 @@
+-- Development/CI cluster administration only; application processes never run this.
+\getenv migration_password MIGRATION_PASSWORD
+\getenv app_writer_password APP_WRITER_PASSWORD
+\getenv render_reader_password RENDER_READER_PASSWORD
+BEGIN;
+SET LOCAL lock_timeout = '10s';
+SELECT pg_advisory_xact_lock(684319001);
+
+-- Existing passwords are deliberately preserved. This is not a rotation mechanism.
+SELECT format('CREATE ROLE opengeoforge_migrator LOGIN NOINHERIT PASSWORD %L', :'migration_password')
+WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'opengeoforge_migrator') \gexec
+SELECT format('CREATE ROLE opengeoforge_app_writer LOGIN NOINHERIT PASSWORD %L', :'app_writer_password')
+WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'opengeoforge_app_writer') \gexec
+SELECT format('CREATE ROLE opengeoforge_render_reader LOGIN NOINHERIT PASSWORD %L', :'render_reader_password')
+WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'opengeoforge_render_reader') \gexec
+
+ALTER ROLE opengeoforge_migrator NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+ALTER ROLE opengeoforge_app_writer NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+ALTER ROLE opengeoforge_render_reader NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+ALTER ROLE opengeoforge_migrator SET search_path = pg_catalog, public;
+ALTER ROLE opengeoforge_app_writer SET search_path = pg_catalog, public;
+ALTER ROLE opengeoforge_render_reader SET search_path = pg_catalog, public;
+ALTER ROLE opengeoforge_app_writer SET statement_timeout = '30s';
+ALTER ROLE opengeoforge_render_reader SET statement_timeout = '30s';
+
+REVOKE ALL ON DATABASE opengeoforge FROM PUBLIC;
+GRANT CONNECT ON DATABASE opengeoforge TO opengeoforge_migrator,
+    opengeoforge_app_writer, opengeoforge_render_reader;
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+CREATE EXTENSION IF NOT EXISTS postgis;
+
+CREATE SCHEMA IF NOT EXISTS migrations AUTHORIZATION opengeoforge_migrator;
+CREATE SCHEMA IF NOT EXISTS features AUTHORIZATION opengeoforge_migrator;
+CREATE SCHEMA IF NOT EXISTS rendering AUTHORIZATION opengeoforge_migrator;
+REVOKE ALL ON SCHEMA migrations, features, rendering FROM PUBLIC;
+GRANT USAGE ON SCHEMA features TO opengeoforge_app_writer;
+GRANT USAGE ON SCHEMA rendering TO opengeoforge_render_reader;
+-- No automatic grants to future tables/views: every publication is explicit.
+ALTER DEFAULT PRIVILEGES FOR ROLE opengeoforge_migrator REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+COMMIT;

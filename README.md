@@ -97,8 +97,10 @@ See [ROADMAP.md](ROADMAP.md).
 ## Implemented foundation
 
 The repository currently provides a buildable .NET Gateway, shared health response contract,
-and in-process HTTP integration tests. Spatial storage, GeoServer publication, authentication,
-feature queries, maps, editing, background workers and reference applications remain planned.
+and in-process HTTP integration tests. The private development stack also provides versioned
+PostGIS reference tables, separated database roles and synthetic point/line/polygon fixtures;
+see the [spatial database setup](docs/development/spatial-database.md). GeoServer publication,
+authentication, feature queries, maps, editing, background workers and reference applications remain planned.
 
 ### Prerequisites and quickstart
 

@@ -1,0 +1,2 @@
+# Migration checksums must be stable across Windows, macOS and Linux checkouts.
+database/**/*.sql text eol=lf

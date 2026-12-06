@@ -11,6 +11,9 @@ services:
       POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
     secrets:
       - postgres_password
+      - migration_password
+      - app_writer_password
+      - render_reader_password
     volumes:
       - postgres_data:/var/lib/postgresql
     networks: [private]
@@ -110,6 +113,12 @@ volumes:
 secrets:
   postgres_password:
     file: ./.local/development/secrets/postgres_password
+  migration_password:
+    file: ./.local/development/secrets/migration_password
+  app_writer_password:
+    file: ./.local/development/secrets/app_writer_password
+  render_reader_password:
+    file: ./.local/development/secrets/render_reader_password
   geoserver_password:
     file: ./.local/development/secrets/geoserver_password
   redis_password:

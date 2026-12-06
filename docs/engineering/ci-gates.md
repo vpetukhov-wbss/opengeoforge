@@ -6,7 +6,7 @@ Every pull request and push to `main` runs these existing, deliberately stable c
 | --- | --- |
 | Repository hygiene / `required-files` | Foundation files, SHA-verified actionlint workflow validation and shell syntax |
 | Gateway foundation / `verify` | Pinned SDK restore, Release build, HTTP contract/startup tests, full solution formatting and whitespace |
-| Development stack / `verify-stack` | Compose validation, real PostGIS/GeoServer/GWC/Redis startup and recreation, plus a non-root Gateway in the private network |
+| Development stack / `verify-stack` | Compose validation, real PostGIS/GeoServer/GWC/Redis startup/recreation, spatial migration/role/geometry/index checks, plus a non-root Gateway in the private network |
 
 Keep the workflow/job names stable when extending checks. This change defines failing or
 passing check runs; it does not change repository branch-protection rules or grant itself
@@ -53,8 +53,8 @@ No Docker socket or credentials are mounted into the Gateway.
 
 This verifies deployment connectivity and actual process/HTTP behavior. **The Gateway's
 readiness remains a startup check, not a PostGIS dependency check.** It does not yet execute
-feature queries against PostGIS; schema/roles and public feature slices remain #9 and
-#12–#16. This smoke check must not be presented as the completed spatial-query acceptance
+feature queries against PostGIS; [schema/role acceptance](../development/spatial-database.md)
+is checked separately, and public feature slices remain #12–#16. This smoke check must not be presented as the completed spatial-query acceptance
 scenario. The CI Dockerfile/overlay are not a production deployment architecture.
 
 On failure the workflow records container state and bounded Gateway logs. It does not upload
