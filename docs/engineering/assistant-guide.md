@@ -52,6 +52,9 @@ toolkit's Angular, MAUI, Blazor and Ionic profiles do not change this product's 
   types from UI/domain types only when their semantics actually differ.
 - Keep invariants at state-change boundaries. Use deliberate error semantics and
   documented Problem Details contracts where application APIs are introduced.
+- Express validation conditions as named `IValidationRule<T>` implementations and compose
+  one or more rules with `ValidatingRule<T>`, following [validation rules](validation-rules.md).
+  Use the options adapter for startup validation; keep concrete rules beside their owning feature.
 - Do not substitute fake geometry transformations, silently repair geometries or create
   arbitrary SQL/CQL passthroughs. Use the existing GIS source hierarchy and standards.
 

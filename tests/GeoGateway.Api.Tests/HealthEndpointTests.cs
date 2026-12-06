@@ -13,6 +13,39 @@ namespace GeoGateway.Api.Tests;
 public sealed class HealthEndpointTests
 {
     [Theory]
+    [InlineData(1)]
+    [InlineData(64)]
+    public async Task Valid_configured_service_name_boundaries_allow_startup(int length)
+    {
+        var serviceName = new string('a', length);
+        await using var application = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
+                new Dictionary<string, string?> { ["Gateway:ServiceName"] = serviceName })));
+        using var client = application.CreateClient();
+
+        using var response = await client.GetAsync("/health/ready", CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(new HealthResponse(serviceName, "Healthy"),
+            await response.Content.ReadFromJsonAsync<HealthResponse>(CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Startup_reports_all_failed_service_name_rules()
+    {
+        await using var application = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
+                new Dictionary<string, string?> { ["Gateway:ServiceName"] = new string(' ', 65) })));
+
+        var exception = Assert.Throws<OptionsValidationException>(() => application.CreateClient());
+
+        Assert.Equal(
+            ["Gateway:ServiceName is required and cannot be whitespace.",
+             "Gateway:ServiceName must contain at most 64 characters."],
+            exception.Failures);
+    }
+
+    [Theory]
     [InlineData("/health/live")]
     [InlineData("/health/ready")]
     public async Task Started_gateway_returns_public_health_contract_without_caching(string path)
