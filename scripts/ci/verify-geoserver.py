@@ -83,8 +83,14 @@ def snapshot(catalog: GeoServerCatalog) -> dict:
         state["styles"][style] = hashlib.sha256(catalog.request("GET", f"{BASE}/styles/{style}.sld")[1]).hexdigest()
     settings = catalog.get(f"rest/services/wms/workspaces/{WORKSPACE}/settings.json")["wms"]
     state["wms"] = {key: settings.get(key) for key in DEFINITION["wms"]}
+    # GeoServer's JSON encoder can serialize numeric SRS strings as JSON numbers.
+    codes = state["wms"].get("srs", {}).get("string", [])
+    if not isinstance(codes, list):
+        codes = [codes]
+    state["wms"]["srs"] = {"string": [str(code).removeprefix("EPSG:") for code in codes]}
     if state["wms"] != DEFINITION["wms"]:
-        raise RuntimeError("Workspace WMS limits/advertised CRS drift.")
+        raise RuntimeError("Workspace WMS limits/advertised CRS drift (non-secret managed fields): "
+                           + json.dumps(state["wms"], sort_keys=True))
     return state  # Only whitelisted non-secret fields are eligible for an artifact.
 
 
