@@ -37,7 +37,9 @@ coverage: `minCachedLevel`/`maxCachedLevel` alone would allow uncached pass-thro
 other zooms. These are private service settings, not public Gateway authorization; #14/#15
 must enforce their own authenticated route/query bounds before any public exposure.
 
-The authenticated internal transport also supports GWC REST and WMTS, bounds responses to
+Use `reference/gwc/service/wmts` for the isolated workspace's tile requests; the global
+`gwc/service/wmts` endpoint must not expose these isolated layers. The authenticated
+internal transport also supports GWC REST and WMTS, bounds responses to
 1 MiB/30 seconds, follows no redirects and keeps credentials out of argv and logs. Inspect
 `gwc/rest/gridsets/<grid>.xml`, `gwc/rest/layers/<layer>.xml` and
 `gwc/rest/diskquota.xml` through `GeoServerCatalog` in the same private stack. Do not export
@@ -96,7 +98,7 @@ after real PostGIS and GeoServer checks. It verifies:
 
 - effective quota and layer settings, repeated reconciliation and restart persistence;
 - seed of all three layers at z16 and real PNG cache HITs, at most 108 candidate tiles total;
-- rejection of JPEG, another CRS grid, zooms 11/17 and an out-of-region tile;
+- rejection of JPEG, another CRS grid, zooms 11/17, an out-of-region tile and global access to the isolated layers;
 - actual tile eviction after temporarily reducing the point-layer quota to 1 KiB;
 - truncate to zero PNG files and reseed, then preservation across restart;
 - removal/recreation of exactly the tile volume identified from the GeoServer mount;

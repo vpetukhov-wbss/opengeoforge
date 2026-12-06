@@ -90,7 +90,8 @@ def snapshot(catalog: GeoServerCatalog) -> dict:
     return state
 
 
-def tile(catalog: GeoServerCatalog, layer: str, *, changes: dict | None = None, expected: int = 200) -> tuple[bytes, str]:
+def tile(catalog: GeoServerCatalog, layer: str, *, changes: dict | None = None, expected: int = 200,
+         workspace: bool = True) -> tuple[bytes, str]:
     zoom = POLICY["zoomStop"]
     span = 2 * HALF_WORLD / (2 ** zoom)
     x = math.floor((math.radians(23.3219) * 6378137 + HALF_WORLD) / span)
@@ -100,8 +101,22 @@ def tile(catalog: GeoServerCatalog, layer: str, *, changes: dict | None = None, 
                   "TILEMATRIX": zoom, "TILEROW": y, "TILECOL": x}
     parameters.update(changes or {})
     headers = {}
-    _, payload = catalog.request("GET", "gwc/service/wmts?" + urlencode(parameters),
-                                 allowed=(expected,), response_headers=headers)
+    endpoint = "reference/gwc/service/wmts?" if workspace else "gwc/service/wmts?"
+    status, payload = catalog.request("GET", endpoint + urlencode(parameters),
+                                      allowed=(200, 400), response_headers=headers)
+    if status != expected:
+        # Service exception enum/locator only; never print internal diagnostic text.
+        code = locator = "unknown"
+        if status == 400:
+            exception = ET.fromstring(payload).find(".//{*}Exception")
+            if exception is not None:
+                candidate = exception.get("exceptionCode", "")
+                if candidate in ("InvalidParameterValue", "MissingParameterValue", "TileOutOfRange"):
+                    code = candidate
+                candidate = exception.get("locator", "").upper()
+                if candidate in parameters:
+                    locator = candidate
+        raise RuntimeError(f"Reference WMTS HTTP {status}, expected {expected}; code={code}, locator={locator}")
     if expected == 200:
         if (not payload.startswith(b"\x89PNG\r\n\x1a\n") or len(payload) > 1048576
                 or struct.unpack_from(">II", payload, 16) != (256, 256)):
@@ -193,8 +208,9 @@ def main() -> None:
     for changes in ({"FORMAT": "image/jpeg"}, {"TILEMATRIXSET": "EPSG:4326"},
                     {"TILEMATRIX": 11}, {"TILEMATRIX": 17}, {"TILECOL": 0, "TILEROW": 0}):
         tile(catalog, POLICY["layers"][0], changes=changes, expected=400)
+    tile(catalog, POLICY["layers"][0], workspace=False, expected=400)
     eviction = verify_eviction(catalog)
-    print(f"Seeded {seeded} bounded reference PNGs; five allowlist rejections and actual LRU eviction passed.", flush=True)
+    print(f"Seeded {seeded} bounded reference PNGs; five allowlist rejections, workspace isolation and actual LRU eviction passed.", flush=True)
     for layer in POLICY["layers"]:
         operations.append(operate(catalog, layer, 16, "truncate"))
     if stored_tiles() != 0:
@@ -221,7 +237,7 @@ def main() -> None:
     evidence = {"policy": POLICY, "effective": initial, "seededTiles": seeded, "operations": operations,
                 "eviction": eviction, "spatialDigestBeforeAndAfter": before,
                 "restartPersistence": True, "tileVolumeLossRecovery": True,
-                "allowlistRejections": 5, "recoveryCacheResults": ["MISS", "HIT"]}
+                "allowlistRejections": 5, "globalWorkspaceIsolation": True, "recoveryCacheResults": ["MISS", "HIT"]}
     (OUTPUT / "tile-cache-evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")
     print("Reference tile acceptance passed: bounded seed/truncate/reseed, allowlist rejection, real LRU eviction, restart and tile-volume loss/rebuild; PostGIS unchanged.")
 
