@@ -48,6 +48,16 @@ jobs:
             artifacts/geoserver/catalog-evidence.json
           if-no-files-found: warn
           retention-days: 7
+      - name: Preserve synthetic tile-cache lifecycle evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: geowebcache-reference-evidence
+          path: |
+            artifacts/geowebcache/*.png
+            artifacts/geowebcache/tile-cache-evidence.json
+          if-no-files-found: warn
+          retention-days: 7
       - name: Show health state on failure
         if: failure()
         run: |

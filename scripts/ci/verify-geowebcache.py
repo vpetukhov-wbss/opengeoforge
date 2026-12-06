@@ -1,0 +1,218 @@
+#!/usr/bin/env python3
+"""Exercise real bounded tiles, quota eviction and complete disposable tile-volume loss."""
+
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import struct
+import subprocess
+import sys
+import time
+from urllib.parse import urlencode
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts/geowebcache"))
+from policy import GeoServerCatalog, HALF_WORLD, POLICY, compose, projected_bounds, restart, tile_rectangle, xml_get  # noqa: E402
+from maintain import operate  # noqa: E402
+
+OUTPUT = ROOT / "artifacts/geowebcache"
+QUOTA = ROOT / "deploy/geowebcache/geowebcache-diskquota.xml"
+
+
+def provision() -> None:
+    result = subprocess.run([sys.executable, "scripts/geowebcache/provision.py"], cwd=ROOT,
+                            capture_output=True, timeout=420)
+    output = result.stdout + result.stderr
+    for path in (ROOT / ".local/development/secrets").iterdir():
+        if path.read_bytes().strip() in output:
+            raise RuntimeError("Tile provisioning output contained a credential; output suppressed.")
+    if result.returncode:
+        raise RuntimeError("Tile provisioning failed: " + output.decode(errors="replace"))
+
+
+def quota_snapshot(catalog: GeoServerCatalog) -> dict:
+    effective = xml_get(catalog, "gwc/rest/diskquota.xml")
+    # Strip the diskquota XML namespace, which is absent from REST on some versions.
+    for node in effective.iter():
+        node.tag = node.tag.split("}")[-1]
+    desired = ET.parse(QUOTA).getroot()
+    paths = ["enabled", "diskBlockSize", "cacheCleanUpFrequency", "cacheCleanUpUnits",
+             "maxConcurrentCleanUps", "globalExpirationPolicyName", "globalQuota/value", "globalQuota/units"]
+    state = {path: effective.findtext(path) for path in paths}
+    if state != {path: desired.findtext(path) for path in paths}:
+        raise RuntimeError("Effective disk quota settings differ from the committed policy: " + repr(state))
+    layer_paths = ["expirationPolicyName", "quota/value", "quota/units"]
+    quotas = {node.findtext("layer"): {path: node.findtext(path) for path in layer_paths}
+              for node in effective.findall("layerQuotas/LayerQuota")}
+    expected = {node.findtext("layer"): {path: node.findtext(path) for path in layer_paths}
+                for node in desired.findall("layerQuotas/LayerQuota")}
+    if quotas != expected:
+        raise RuntimeError("Effective per-layer quotas differ from the committed policy.")
+    return dict(state, layers=quotas)
+
+
+def snapshot(catalog: GeoServerCatalog) -> dict:
+    state = {"quota": quota_snapshot(catalog), "layers": {}}
+    for name in POLICY["layers"]:
+        layer = xml_get(catalog, f"gwc/rest/layers/{name}.xml")
+        values = {key: layer.findtext(key) for key in ("id", "name", "enabled", "gutter", "expireCache", "expireClients")}
+        if values["name"] != name or values["enabled"] != "true" or values["gutter"] != "0":
+            raise RuntimeError("Unexpected tile-layer identity or rendering bounds.")
+        if values["expireCache"] != "0" or values["expireClients"] != "60":
+            raise RuntimeError("Tile expiration policy drift.")
+        formats = [node.text for node in layer.findall("mimeFormats/string")]
+        subsets = layer.findall("gridSubsets/gridSubset")
+        meta = [node.text for node in layer.findall("metaWidthHeight/int")]
+        if formats != [POLICY["format"]] or len(subsets) != 1 or meta != ["1", "1"]:
+            raise RuntimeError("Tile format/grid/metatile allowlist drift.")
+        subset = subsets[0]
+        for key, value in {"gridSetName": POLICY["grid"], "zoomStart": POLICY["zoomStart"],
+                           "zoomStop": POLICY["zoomStop"], "minCachedLevel": POLICY["zoomStart"],
+                           "maxCachedLevel": POLICY["zoomStop"]}.items():
+            if subset.findtext(key) != str(value):
+                raise RuntimeError(f"Tile subset allowlist drift: {key}")
+        extent = [float(node.text) for node in subset.findall("extent/coords/double")]
+        if len(extent) != 4 or any(abs(a - b) > 1e-7 for a, b in zip(extent, projected_bounds())):
+            raise RuntimeError("Tile coverage differs from the bounded reference region.")
+        state["layers"][name] = dict(values, formats=formats, grid=POLICY["grid"], extent=extent, zoom=[12, 16])
+    return state
+
+
+def tile(catalog: GeoServerCatalog, layer: str, *, changes: dict | None = None, expected: int = 200) -> tuple[bytes, str]:
+    zoom = POLICY["zoomStop"]
+    span = 2 * HALF_WORLD / (2 ** zoom)
+    x = math.floor((math.radians(23.3219) * 6378137 + HALF_WORLD) / span)
+    y = math.floor((HALF_WORLD - math.log(math.tan(math.pi / 4 + math.radians(42.6977) / 2)) * 6378137) / span)
+    parameters = {"SERVICE": "WMTS", "VERSION": "1.0.0", "REQUEST": "GetTile", "LAYER": layer,
+                  "STYLE": "", "FORMAT": POLICY["format"], "TILEMATRIXSET": POLICY["grid"],
+                  "TILEMATRIX": zoom, "TILEROW": y, "TILECOL": x}
+    parameters.update(changes or {})
+    headers = {}
+    _, payload = catalog.request("GET", "gwc/service/wmts?" + urlencode(parameters),
+                                 allowed=(expected,), response_headers=headers)
+    if expected == 200:
+        if (not payload.startswith(b"\x89PNG\r\n\x1a\n") or len(payload) > 1048576
+                or struct.unpack_from(">II", payload, 16) != (256, 256)):
+            raise RuntimeError("WMTS did not return a bounded 256px PNG.")
+        result = headers.get("geowebcache-cache-result", "")
+        if result not in ("HIT", "MISS"):
+            raise RuntimeError("WMTS cache-result evidence is missing: " + result)
+        return payload, result
+    if payload.startswith(b"\x89PNG") or "Exception" not in ET.fromstring(payload).tag:
+        raise RuntimeError("Non-allowlisted request did not return a service exception.")
+    return payload, "rejected"
+
+
+def stored_tiles() -> int:
+    return int(compose("exec", "-T", "geoserver", "sh", "-ec",
+                       "find /opt/geowebcache -type f -name '*.png' -printf '.' | wc -c").strip())
+
+
+def spatial_digest() -> str:
+    tables = [name.split(":")[1] for name in POLICY["layers"]]
+    sql = " UNION ALL ".join(
+        f"SELECT '{name}' || id::text || name || source_id || version::text || public.ST_AsEWKT(geom) AS value FROM features.{name}"
+        for name in tables) + " ORDER BY value;"
+    data = compose("exec", "-T", "postgres", "sh", "-ec", """
+export PGPASSWORD="$(cat /run/secrets/app_writer_password)"
+exec psql -X -qAt -h 127.0.0.1 -U opengeoforge_app_writer -d opengeoforge -v ON_ERROR_STOP=1
+""", body=sql.encode())
+    if len(data.splitlines()) != 3:
+        raise RuntimeError("Expected the three authoritative spatial fixtures.")
+    return hashlib.sha256(data).hexdigest()
+
+
+def verify_eviction(catalog: GeoServerCatalog) -> dict:
+    before = stored_tiles()
+    pressure = ET.parse(QUOTA).getroot()
+    pressure.find("layerQuotas/LayerQuota/quota/value").text = "1"
+    pressure.find("layerQuotas/LayerQuota/quota/units").text = "KiB"
+    try:
+        catalog.request("PUT", "gwc/rest/diskquota.xml", ET.tostring(pressure), content_type="application/xml")
+        started = time.monotonic()
+        while time.monotonic() - started < 120:
+            remaining = stored_tiles()
+            if remaining < before:
+                return {"tilesBefore": before, "tilesAfter": remaining,
+                        "elapsedSeconds": round(time.monotonic() - started, 2), "temporaryPointQuotaKiB": 1}
+            time.sleep(2)
+        raise RuntimeError("Enabled LRU quota did not evict real cached tiles within 120s.")
+    finally:
+        catalog.request("PUT", "gwc/rest/diskquota.xml", QUOTA.read_bytes(), content_type="application/xml")
+
+
+def lose_tile_volume() -> None:
+    # CI-only: remove exactly the volume mounted at the tile path; preserve both
+    # authoritative PostGIS and the separately mounted GeoServer catalog volume.
+    container = compose("ps", "--quiet", "geoserver").decode().strip()
+    mounts = json.loads(subprocess.run(["docker", "inspect", "--format", "{{json .Mounts}}", container],
+                                      check=True, capture_output=True, text=True, timeout=30).stdout)
+    volume = next(mount["Name"] for mount in mounts if mount["Destination"] == "/opt/geowebcache" and mount["Type"] == "volume")
+    if volume != os.environ["COMPOSE_PROJECT_NAME"] + "_geowebcache_tiles":
+        raise RuntimeError("Refusing removal of a volume outside this disposable CI project's tile store.")
+    compose("stop", "geoserver")
+    compose("rm", "--force", "geoserver")
+    subprocess.run(["docker", "volume", "rm", volume], check=True, capture_output=True, timeout=30)
+    compose("up", "--detach", "--wait", "--wait-timeout", "300", "geoserver", timeout=330)
+
+
+def main() -> None:
+    if not os.environ.get("COMPOSE_PROJECT_NAME", "").startswith("opengeoforge-ci-"):
+        raise SystemExit("A unique opengeoforge-ci-* project name is required.")
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    catalog = GeoServerCatalog()
+    before = spatial_digest()
+    provision()
+    initial = snapshot(catalog)
+    provision()
+    if snapshot(catalog) != initial:
+        raise RuntimeError("Repeated tile provisioning changed effective settings.")
+    operations = []
+    for layer in POLICY["layers"]:
+        operations.append(operate(catalog, layer, 16, "seed"))
+        payload, result = tile(catalog, layer)
+        if result != "HIT":
+            raise RuntimeError("Bounded seeding did not populate the requested tile.")
+        (OUTPUT / (layer.split(":")[1] + ".png")).write_bytes(payload)
+    seeded = stored_tiles()
+    if not 3 <= seeded <= 3 * POLICY["maxTilesPerOperation"]:
+        raise RuntimeError("Seeded tile file count is outside its bounded budget.")
+    for changes in ({"FORMAT": "image/jpeg"}, {"TILEMATRIXSET": "EPSG:4326"},
+                    {"TILEMATRIX": 11}, {"TILEMATRIX": 17}, {"TILECOL": 0, "TILEROW": 0}):
+        tile(catalog, POLICY["layers"][0], changes=changes, expected=400)
+    eviction = verify_eviction(catalog)
+    for layer in POLICY["layers"]:
+        operations.append(operate(catalog, layer, 16, "truncate"))
+    if stored_tiles() != 0:
+        raise RuntimeError("Bounded truncation left reference PNGs behind.")
+    for layer in POLICY["layers"]:
+        operations.append(operate(catalog, layer, 16, "reseed"))
+        if tile(catalog, layer)[1] != "HIT":
+            raise RuntimeError("Reseeding did not rebuild the reference tile.")
+    restart()
+    if snapshot(catalog) != initial or tile(catalog, POLICY["layers"][0])[1] != "HIT":
+        raise RuntimeError("Tile policy/data did not survive restart.")
+    lose_tile_volume()
+    if spatial_digest() != before or stored_tiles() != 0:
+        raise RuntimeError("Tile-volume loss affected authoritative data or did not empty the cache.")
+    provision()
+    if snapshot(catalog) != initial:
+        raise RuntimeError("Committed policy did not recover after tile-volume loss.")
+    for layer in POLICY["layers"]:
+        if tile(catalog, layer)[1] != "MISS" or tile(catalog, layer)[1] != "HIT":
+            raise RuntimeError("Recovered tile store did not rebuild on demand (MISS -> HIT).")
+    if spatial_digest() != before:
+        raise RuntimeError("Tile lifecycle changed authoritative spatial IDs, geometry or versions.")
+    evidence = {"policy": POLICY, "effective": initial, "seededTiles": seeded, "operations": operations,
+                "eviction": eviction, "spatialDigestBeforeAndAfter": before,
+                "restartPersistence": True, "tileVolumeLossRecovery": True,
+                "allowlistRejections": 5, "recoveryCacheResults": ["MISS", "HIT"]}
+    (OUTPUT / "tile-cache-evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")
+    print("Reference tile acceptance passed: bounded seed/truncate/reseed, allowlist rejection, real LRU eviction, restart and tile-volume loss/rebuild; PostGIS unchanged.")
+
+
+if __name__ == "__main__":
+    main()

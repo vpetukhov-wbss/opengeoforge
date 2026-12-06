@@ -12,6 +12,7 @@ class GeoServerCatalog:
         self, method: str, path: str, body: bytes = b"", *,
         content_type: str = "application/json", authenticated: bool = True,
         allowed: tuple[int, ...] = (200, 201),
+        response_headers: dict[str, str] | None = None,
     ) -> tuple[int, bytes]:
         result = subprocess.run(
             ["docker", "compose", "--file", "compose.yaml", "exec", "-T", "geoserver",
@@ -26,6 +27,15 @@ class GeoServerCatalog:
         if not status.isdigit() or int(status) not in allowed:
             code = int(status) if status.isdigit() else "unknown"
             raise RuntimeError(f"Internal GeoServer HTTP {code}: {method} {path.split('?')[0]}")
+        headers, separator, payload = payload.partition(b"\r\n\r\n")
+        if not separator:
+            raise RuntimeError("Internal GeoServer response has no HTTP header boundary.")
+        if response_headers is not None:
+            response_headers.update(
+                (name.strip().lower(), value.strip())
+                for line in headers.decode("iso-8859-1").splitlines()[1:] if ":" in line
+                for name, value in [line.split(":", 1)]
+            )
         return int(status), payload
 
     def get(self, path: str) -> dict:
