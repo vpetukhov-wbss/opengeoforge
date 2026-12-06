@@ -1,0 +1,24 @@
+# Disposable CI integration only. The default development stack does not expose a Gateway.
+services:
+  gateway:
+    image: opengeoforge-gateway-ci:${COMPOSE_PROJECT_NAME:?Set a unique CI project name}
+    build:
+      context: .
+      dockerfile: deploy/ci/Gateway.Dockerfile
+    platform: linux/amd64
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_HTTP_PORTS: '8080'
+      AllowedHosts: gateway
+    networks: [private]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 256
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'

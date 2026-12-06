@@ -35,11 +35,14 @@ jobs:
         run: |
           docker compose --file compose.yaml config --quiet
           docker compose --file compose.yaml --file compose.admin.yaml config --quiet
-      - name: Verify startup, private ports and restart persistence
-        run: bash scripts/dev/verify-stack.sh
+          docker compose --file compose.yaml --file compose.ci.yaml config --quiet
+      - name: Verify private deployment, Gateway HTTP contracts and restart persistence
+        run: bash scripts/ci/verify-private-stack.sh
       - name: Show health state on failure
         if: failure()
-        run: docker compose --file compose.yaml ps --all
+        run: |
+          docker compose --file compose.yaml --file compose.ci.yaml ps --all
+          docker compose --file compose.yaml --file compose.ci.yaml logs --no-color --tail 100 gateway
       - name: Remove this ephemeral CI stack
         if: always()
-        run: docker compose --file compose.yaml down --volumes --remove-orphans
+        run: docker compose --file compose.yaml --file compose.ci.yaml down --volumes --remove-orphans

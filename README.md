@@ -169,6 +169,7 @@ require them. Rollback of this foundation is a code revert; there are no databas
 - [Production deployment](docs/deployment/production.md)
 - [Production readiness](docs/operations/production-readiness.md)
 - [Shared engineering and assistant guide](docs/engineering/assistant-guide.md)
+- [Pull request CI gates and diagnostics](docs/engineering/ci-gates.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 - [Governance](GOVERNANCE.md)
