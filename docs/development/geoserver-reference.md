@@ -138,8 +138,9 @@ disaster recovery/production backups remain #27.
 These are private reference layers and CI bypasses the tile cache. This change does not
 seed, truncate or rebuild GeoWebCache. An existing cached environment can retain old tiles
 after a style/catalog change: coordinate targeted invalidation before serving that rollout.
-Grid/quota/invalidation policy is #11/#19; do not mistake a successful uncached WMS request
-for a cache-invalidation test or production release approval.
+The separate [tile-cache increment](tile-cache.md) implements #11's grid, quota and bounded
+manual maintenance/recovery policy. Mutation-driven invalidation remains #19; do not mistake
+a successful uncached WMS request for a cache-invalidation test or production release approval.
 
 To roll back managed settings/styles, check out their previous reviewed versions and rerun
 the provisioner against the retained environment. This does not undo #9's database schema,

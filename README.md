@@ -100,7 +100,9 @@ The repository currently provides a buildable .NET Gateway, shared health respon
 and in-process HTTP integration tests. The private development stack also provides versioned
 PostGIS reference tables, separated database roles and synthetic point/line/polygon fixtures;
 see the [spatial database setup](docs/development/spatial-database.md). The [GeoServer reference setup](docs/development/geoserver-reference.md)
-publishes those views privately with repeatable SLD styles and bounded WMS checks. Public
+publishes those views privately with repeatable SLD styles and bounded WMS checks. The
+[reference tile cache](docs/development/tile-cache.md) adds an explicit grid/format/zoom
+allowlist, persistent LRU quotas and bounded cache maintenance/recovery checks. Public
 authentication, feature queries, Gateway map routes, editing, background workers and reference applications remain planned.
 
 ### Prerequisites and quickstart
