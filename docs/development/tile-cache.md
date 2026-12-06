@@ -37,6 +37,10 @@ coverage: `minCachedLevel`/`maxCachedLevel` alone would allow uncached pass-thro
 other zooms. These are private service settings, not public Gateway authorization; #14/#15
 must enforce their own authenticated route/query bounds before any public exposure.
 
+Disk expiration uses GWC's `CACHE_NEVER_EXPIRE` value **-2**. Zero would make an existing
+tile immediately stale; it does not mean unlimited lifetime. Quota eviction and explicit
+truncation still remove tiles when time-based expiration is disabled.
+
 Use `reference/gwc/service/wmts` for the isolated workspace's tile requests; the global
 `gwc/service/wmts` endpoint must not expose these isolated layers. The authenticated
 internal transport also supports GWC REST and WMTS, bounds responses to

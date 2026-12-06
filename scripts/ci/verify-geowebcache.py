@@ -67,7 +67,7 @@ def snapshot(catalog: GeoServerCatalog) -> dict:
         values = {key: layer.findtext(key) for key in ("id", "name", "enabled", "gutter", "expireCache", "expireClients")}
         if values["name"] != name or values["enabled"] != "true" or values["gutter"] != "0":
             raise RuntimeError("Unexpected tile-layer identity or rendering bounds.")
-        if values["expireCache"] != "0" or values["expireClients"] != "60":
+        if values["expireCache"] != "-2" or values["expireClients"] != "60":
             raise RuntimeError("Tile expiration policy drift.")
         filters = layer.find("parameterFilters")
         if (filters is not None and len(filters)) or layer.findtext("blobStoreId"):
@@ -198,12 +198,13 @@ def main() -> None:
     operations = []
     for layer in POLICY["layers"]:
         operations.append(operate(catalog, layer, 16, "seed"))
+        print(f"Completed bounded seed for {layer}; stored PNGs={stored_tiles()}.", flush=True)
         payload, result = tile(catalog, layer)
         if result != "HIT":
             raise RuntimeError("Bounded seeding did not populate the requested tile.")
         (OUTPUT / (layer.split(":")[1] + ".png")).write_bytes(payload)
     seeded = stored_tiles()
-    if not 3 <= seeded <= 3 * POLICY["maxTilesPerOperation"]:
+    if not 3 <= seeded <= sum(operation["maximumTiles"] for operation in operations):
         raise RuntimeError("Seeded tile file count is outside its bounded budget.")
     for changes in ({"FORMAT": "image/jpeg"}, {"TILEMATRIXSET": "EPSG:4326"},
                     {"TILEMATRIX": 11}, {"TILEMATRIX": 17}, {"TILECOL": 0, "TILEROW": 0}):

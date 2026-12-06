@@ -55,7 +55,8 @@ def grid_definition() -> ET.Element:
 def layer_definition(document: ET.Element) -> ET.Element:
     if document.tag != "GeoServerLayer":
         raise RuntimeError("Expected an existing GeoServer-backed tile layer.")
-    for name, value in {"enabled": "true", "gutter": "0", "expireCache": "0", "expireClients": "60",
+    # GWC CACHE_NEVER_EXPIRE is -2; zero would expire stored tiles immediately.
+    for name, value in {"enabled": "true", "gutter": "0", "expireCache": "-2", "expireClients": "60",
                         "autoCacheStyles": "false"}.items():
         node = document.find(name)
         if node is None:
