@@ -14,7 +14,10 @@ def main() -> None:
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
     directory.chmod(0o700)
 
-    for name in ("postgres_password", "geoserver_password", "redis_password"):
+    for name in (
+        "postgres_password", "geoserver_password", "redis_password",
+        "migration_password", "app_writer_password", "render_reader_password",
+    ):
         path = directory / name
         try:
             descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)

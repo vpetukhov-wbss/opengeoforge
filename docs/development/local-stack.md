@@ -1,9 +1,9 @@
 # Local private development stack
 
 This is a single-node development stack, not a production or HA deployment. It starts
-PostGIS, GeoServer with its embedded GeoWebCache, and Redis. Layer migrations, least-privilege
-application/render roles, publication, styles and GeoWebCache quotas are subsequent tasks
-#9, #10 and #11. No Gateway container or public edge is included in this increment.
+PostGIS, GeoServer with its embedded GeoWebCache, and Redis. The [spatial database procedure](spatial-database.md)
+adds versioned migrations, application/render roles and reference fixtures. Publication,
+styles and GeoWebCache quotas remain #10 and #11. No public edge is included in this profile.
 
 ## Prerequisites and version pins
 
@@ -40,7 +40,7 @@ docker compose --file compose.yaml up --detach --wait --wait-timeout 300
 docker compose --file compose.yaml ps
 ```
 
-`init.py` creates three random credentials under `.local/development/secrets`, using private
+`init.py` creates six random credentials under `.local/development/secrets`, using private
 directory/file permissions. It never prints or overwrites existing credentials. Both this
 directory and `.env` are ignored by Git. Keep these files when stopping/recreating containers.
 File-backed Compose secrets are local mounts, not a production secret manager or encrypted
@@ -53,8 +53,9 @@ use the private network in a later increment. This stack alone does not make the
 developed Gateway readiness endpoint dependency-aware.
 
 The initial PostgreSQL user is `opengeoforge_bootstrap`, a bootstrap administrator, not an
-application account. Do not reuse it for the Gateway or GeoServer stores. The role model is
-#9. The development GeoServer admin identity is `opengeoforge_admin`; the image loads its
+application account. Do not reuse it for the Gateway or GeoServer stores. Run the explicit
+[role/bootstrap and migration steps](spatial-database.md) after startup or when upgrading a
+retained volume. The development GeoServer admin identity is `opengeoforge_admin`; the image loads its
 random password from the secret file before dropping to its unprivileged runtime user.
 Credentials are file-managed in this development profile; upstream startup can reapply that
 admin identity, so additional production users/security policy must be managed separately.

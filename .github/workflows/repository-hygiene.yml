@@ -52,5 +52,6 @@ jobs:
       - name: Validate shell entrypoints
         shell: bash
         run: |
-          bash -n scripts/quality-gate.sh scripts/ci/verify-private-stack.sh scripts/dev/verify-stack.sh
+          bash -n scripts/quality-gate.sh scripts/ci/verify-private-stack.sh scripts/dev/verify-stack.sh scripts/db/bootstrap.sh
           sh -n deploy/development/redis-entrypoint.sh
+          python3 -W error -m py_compile scripts/db/migrate.py scripts/ci/verify-spatial.py scripts/dev/init.py
