@@ -10,6 +10,7 @@ esac
 
 bash scripts/dev/verify-stack.sh
 python3 scripts/ci/verify-spatial.py
+python3 scripts/ci/verify-geoserver.py
 compose=(docker compose --file compose.yaml --file compose.ci.yaml)
 "${compose[@]}" config --quiet
 "${compose[@]}" build gateway
