@@ -6,6 +6,9 @@ artifacts
 .artifacts
 **/bin
 **/obj
+**/node_modules
+tests/GeoGateway.Client.ContractTests/dist
+tests/GeoGateway.Client.ContractTests/generated
 **/TestResults
 **/*.pfx
 **/*.pem

@@ -5,8 +5,8 @@ Every pull request and push to `main` runs these existing, deliberately stable c
 | Workflow / job | Required evidence |
 | --- | --- |
 | Repository hygiene / `required-files` | Foundation files, SHA-verified actionlint workflow validation and shell syntax |
-| Gateway foundation / `verify` | Pinned SDK restore, Release build, HTTP contract/startup tests, full solution formatting and whitespace |
-| Development stack / `verify-stack` | Compose validation, real PostGIS/GeoServer/GWC/Redis startup/recreation, spatial migration/role/index checks, repeatable reference publication/rendering/drift recovery, plus a non-root Gateway in the private network |
+| Gateway foundation / `verify` | Pinned SDK restore, Release build, HTTP/OpenAPI/startup tests, full solution formatting, plus a generated strict TypeScript client executed against an independent Gateway |
+| Development stack / `verify-stack` | Compose validation, real PostGIS/GeoServer/GWC/Redis lifecycle, spatial migration/role/index checks, repeatable reference rendering/cache recovery, plus private non-root Gateway contracts compared with actual PostGIS metadata |
 
 Keep the workflow/job names stable when extending checks. This change defines failing or
 passing check runs; it does not change repository branch-protection rules or grant itself
@@ -26,6 +26,14 @@ silently treated as success. Tests write unique TRX reports under `artifacts/tes
 GitHub Actions uploads those reports even when tests fail and retains them for seven days.
 Restore/build failures may produce no TRX: their diagnostic source is the failed step's log.
 Generated reports are ignored by Git and excluded from Docker build context.
+
+The same workflow then runs `bash scripts/ci/verify-openapi-client.sh` with pinned Node 24.
+It generates declarations from the actual `/openapi/v1.json`, compiles a strict TypeScript
+consumer and exercises list/details plus typed validation/not-found errors against its own
+loopback Gateway. The check fails if generation, negative compile checks, compilation or
+HTTP consumption fails. OpenAPI JSON, generated declarations and bounded Gateway diagnostics
+are retained with the TRX artifact for seven days. The API/container has no npm dependency;
+see the [catalogue contract](../api/layer-catalogue.md) for reproduction and tool versions.
 
 `actionlint` 1.7.12 checks workflow structure and expressions, including context availability.
 Its archive checksum is verified before execution. ShellCheck integration is explicitly
@@ -54,13 +62,18 @@ No Docker socket or credentials are mounted into the Gateway.
 The [GeoServer reference checks](../development/geoserver-reference.md) also retain bounded
 synthetic render PNGs and a sanitized catalog snapshot for seven days. They verify actual
 read-only PostGIS rendering, WMS axis order and catalog drift/restart recovery on the private
-network. They do not expose a public map route or verify GeoWebCache grid/quotas/invalidation.
+network. The [tile-cache checks](../development/tile-cache.md) exercise bounded warming,
+allowlist rejection, actual quota eviction, restart and tile-volume loss/rebuild. These
+remain private infrastructure checks; no public map route is exposed by this catalogue.
 
 This verifies deployment connectivity and actual process/HTTP behavior. **The Gateway's
 readiness remains a startup check, not a PostGIS dependency check.** It does not yet execute
 feature queries against PostGIS; [schema/role acceptance](../development/spatial-database.md)
-is checked separately, and public feature slices remain #12–#16. This smoke check must not be presented as the completed spatial-query acceptance
-scenario. The CI Dockerfile/overlay are not a production deployment architecture.
+is checked separately. The Gateway probe now verifies the three catalogue entries/details
+and versioned OpenAPI; it compares bounds, geometry type, dimensions and attribution with
+actual migrated PostGIS data. Public feature slices remain #13–#16. This smoke check must
+not be presented as the completed spatial-query acceptance scenario. The CI Dockerfile/overlay
+are not a production deployment architecture.
 
 On failure the workflow records container state and bounded Gateway logs. It does not upload
 secret files, database volumes or raw dependency logs. Cleanup always targets the uniquely

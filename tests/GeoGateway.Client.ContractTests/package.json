@@ -1,0 +1,16 @@
+{
+  "name": "@opengeoforge/catalogue-contract-tests",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24 <25" },
+  "scripts": {
+    "generate": "openapi-typescript ../../artifacts/openapi/v1.json -o generated/schema.d.ts",
+    "build": "tsc",
+    "test": "node dist/catalogue-client.js"
+  },
+  "devDependencies": {
+    "openapi-fetch": "0.17.0",
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}

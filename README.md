@@ -105,6 +105,11 @@ publishes those views privately with repeatable SLD styles and bounded WMS check
 allowlist, persistent LRU quotas and bounded cache maintenance/recovery checks. Public
 authentication, feature queries, Gateway map routes, editing, background workers and reference applications remain planned.
 
+The [public v1 layer catalogue](docs/api/layer-catalogue.md) now describes the three approved
+synthetic layers with stable IDs, safe CRS/bounds, attribution and effective capabilities.
+`/openapi/v1.json` publishes the typed application contract; generated TypeScript consumer
+checks run independently of any frontend. Catalogue validation uses composable named rules.
+
 ### Prerequisites and quickstart
 
 Install **.NET SDK 10.0.404**, pinned exactly in `global.json`. The SDK was verified against
@@ -126,9 +131,12 @@ In another terminal:
 ```bash
 curl --fail http://127.0.0.1:5080/health/live
 curl --fail http://127.0.0.1:5080/health/ready
+curl --fail http://127.0.0.1:5080/api/v1/layers
+curl --fail http://127.0.0.1:5080/api/v1/layers/reference-points
+curl --fail http://127.0.0.1:5080/openapi/v1.json
 ```
 
-Both return `{"service":"OpenGeoForge","status":"Healthy"}` after startup.
+Both health routes return `{"service":"OpenGeoForge","status":"Healthy"}` after startup.
 Liveness tests the HTTP process only. Readiness checks completed application startup;
 **it does not yet verify PostGIS, GeoServer or Redis**. Future dependency checks must use
 the `ready` tag. Degraded/unhealthy readiness returns HTTP 503; diagnostics and exception
@@ -146,10 +154,13 @@ only; production TLS and private infrastructure are separate delivery tasks.
 - `src/GeoGateway.Api/Configuration/`: validated runtime configuration.
 - `src/OpenGeoForge.Contracts/`: deliberately small public transport contracts.
 - `tests/GeoGateway.Api.Tests/`: HTTP startup/readiness and diagnostic-redaction tests.
+- `tests/GeoGateway.Client.ContractTests/`: generated TypeScript consumer acceptance; dev-only Node/npm tools.
 
 The tests run a real ASP.NET Core test host without external services or production data.
 A Worker project and additional layers will be introduced only when implemented use cases
-require them. Rollback of this foundation is a code revert; there are no database migrations.
+require them. Catalogue rollback is a code revert; the existing database has its own
+documented migration/recovery procedure. See the [catalogue contract](docs/api/layer-catalogue.md)
+for the separate generated-client command and its Node 24 prerequisite.
 
 ## Documentation
 
