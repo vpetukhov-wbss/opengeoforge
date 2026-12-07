@@ -37,7 +37,7 @@ def main() -> None:
     now = int(time.time())
     base = {"iss": "https://opengeoforge-ci.invalid", "aud": "opengeoforge-ci", "sub": "ci-user",
             "iat": now, "nbf": now - 60, "exp": now + 3600, "tenant_id": "ci-tenant",
-            "scope": "ogf.layers.read ogf.features.read",
+            "scope": "ogf.layers.read ogf.features.read ogf.maps.read",
             "ogf_layer": ["reference-points", "reference-lines", "reference-polygons", "unpublished"]}
     variants = {
         "user": {}, "service": {"sub": "ci-service", "client_id": "ci-client"},
@@ -46,6 +46,7 @@ def main() -> None:
         "wrong-tenant": {"tenant_id": "another-tenant"},
         "no-layer": {"ogf_layer": ["reference-lines"]},
         "no-query-scope": {"scope": "ogf.layers.read"},
+        "no-map-scope": {"scope": "ogf.layers.read ogf.features.read"},
         "limited": {"sub": "ci-rate-probe", "ogf_layer": ["reference-points"]},
     }
     header = encoded(json.dumps({"alg": "RS256", "typ": "at+jwt", "kid": "ci-ephemeral"}).encode())

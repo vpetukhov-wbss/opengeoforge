@@ -26,7 +26,7 @@ internal sealed class LayerAccessHandler(IOptions<AccessControlOptions> options,
             }
             if (http.GetEndpoint()?.Metadata.GetMetadata<LayerAccessMetadata>() is { } metadata)
             {
-                resource = new() { Operation = metadata.Operation, LayerId = http.Request.RouteValues["layerId"]?.ToString() };
+                resource = new() { Operation = metadata.Operation, LayerId = ReadLayer(http, metadata) };
             }
         }
         if (resource is null)
@@ -40,5 +40,11 @@ internal sealed class LayerAccessHandler(IOptions<AccessControlOptions> options,
             context.Succeed(requirement);
         }
         return Task.CompletedTask;
+    }
+
+    private static string? ReadLayer(HttpContext context, LayerAccessMetadata metadata)
+    {
+        if (metadata.LayerQueryParameter is not { } parameter) return context.Request.RouteValues["layerId"]?.ToString();
+        return context.Request.Query.TryGetValue(parameter, out var values) && values.Count == 1 ? values[0] : null;
     }
 }

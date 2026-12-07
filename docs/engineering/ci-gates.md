@@ -29,7 +29,8 @@ Generated reports are ignored by Git and excluded from Docker build context.
 
 The same workflow then runs `bash scripts/ci/verify-openapi-client.sh` with pinned Node 24.
 It generates declarations from the actual `/openapi/v1.json`, compiles a strict TypeScript
-consumer and exercises list/details plus typed validation/not-found errors against its own
+consumer and exercises catalogue/feature contracts plus the WMS binary-response option and
+typed validation/unavailable errors against its own
 loopback Gateway. The check fails if generation, negative compile checks, compilation or
 HTTP consumption fails. OpenAPI JSON, generated declarations and bounded Gateway diagnostics
 are retained with the TRX artifact for seven days. The API/container has no npm dependency;
@@ -65,7 +66,10 @@ synthetic render PNGs and a sanitized catalog snapshot for seven days. They veri
 read-only PostGIS rendering, WMS axis order and catalog drift/restart recovery on the private
 network. The [tile-cache checks](../development/tile-cache.md) exercise bounded warming,
 allowlist rejection, actual quota eviction, restart and tile-volume loss/rebuild. These
-remain private infrastructure checks; no public map route is exposed by this catalogue.
+remain private infrastructure checks. Separate [Gateway WMS acceptance](../api/wms.md)
+compares public-route PNG pixels with those private fixtures, both WMS versions, geographic
+axis controls and projected rendering. Its synthetic PNGs and sanitized evidence are
+retained for seven days as `wms-gateway-evidence`.
 
 This verifies deployment connectivity and actual process/HTTP behavior. **The Gateway's
 readiness remains a startup check, not a PostGIS dependency check.** Catalogue entries are
@@ -74,9 +78,9 @@ checks real geometry, publication filtering, pagination, vertex budgets, paralle
 database lock timeout/recovery. [Access acceptance](../api/access-control.md) exercises
 real RS256 user/service tokens, wrong audience/expiration, tenant/layer/scope denial,
 all feature route forms and exhausted caller rate budgets. The backend gate separately
-checks shared Render policy, concurrency and endpoint cancellation/recovery without a fake
-public map implementation. Sanitized access evidence contains no keys or bearer tokens.
-Public map delivery and browser acceptance remain #15–#17. This overlay is not a
+checks the actual WMS route, bounded known/unknown-size renderer bodies, native HTTP
+cookie/redirect behavior, concurrency and endpoint cancellation/recovery. Sanitized
+evidence contains no keys or bearer tokens. WMTS/MVT and browser acceptance remain #17/#16. This overlay is not a
 production deployment architecture.
 
 On failure the workflow records container state and bounded Gateway logs. It does not upload

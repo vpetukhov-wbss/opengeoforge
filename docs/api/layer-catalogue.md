@@ -49,11 +49,13 @@ of the response.
 
 `permissions` is `{ "discover": true, "query": false, "render": false, "edit": false }`.
 `delivery` is `{ "geoJson": false, "wms": false, "wmts": false, "mvt": false }`.
-These are the default flags when feature queries are disabled. The [bounded feature/identify
+These are the default flags when feature queries and WMS are disabled. The [bounded feature/identify
 slice](feature-queries.md) enables GeoJSON publication with explicit `FeatureQueries:Enabled`
 configuration. Effective `permissions.query` also requires the caller's query scope and layer
-grant in secured mode. These flags describe configuration/access, not live availability.
-Private GeoServer/GeoWebCache does not enable public map delivery. Never add restricted
+grant in secured mode. [WMS GetMap](wms.md) separately enables `delivery.wms` and the base
+render capability through `Wms:Enabled`; effective `permissions.render` also needs the
+render scope/exact grant in secured mode. WMTS/MVT remain false. These flags describe
+configuration/access, not live availability. Private GeoServer/GeoWebCache alone does not enable public map delivery. Never add restricted
 metadata to the anonymous reference profile. See [access control](access-control.md) for
 caller filtering, deployment tenants, explicit CORS origins and bounded admission.
 
