@@ -1,11 +1,19 @@
+using GeoGateway.Api.Features.FeatureQueries.Configuration;
+using Microsoft.Extensions.Options;
 using OpenGeoForge.Contracts.Catalog.Models;
 
 namespace GeoGateway.Api.Features.Catalog;
 
-internal sealed class PublishedLayerCatalog
+internal sealed class PublishedLayerCatalog(IOptions<FeatureQueryOptions> options)
 {
     // Explicit publication decisions, not a scan of private database or GeoServer names.
-    private readonly IReadOnlyList<LayerMetadata> layers = Array.AsReadOnly<LayerMetadata>([
+    private readonly IReadOnlyList<LayerMetadata> layers = CreateLayers(options.Value.Enabled);
+
+    private static IReadOnlyList<LayerMetadata> CreateLayers(bool queriesEnabled)
+    {
+        var delivery = MetadataOnlyDelivery with { GeoJson = queriesEnabled };
+        var permissions = PublicMetadataPermissions with { Query = queriesEnabled };
+        return Array.AsReadOnly<LayerMetadata>([
         new()
         {
             Id = "reference-points",
@@ -15,8 +23,8 @@ internal sealed class PublishedLayerCatalog
             Crs = "OGC:CRS84",
             Dimensions = 2,
             Bounds = new() { West = 23.3219, South = 42.6977, East = 23.3219, North = 42.6977 },
-            Delivery = MetadataOnlyDelivery,
-            Permissions = PublicMetadataPermissions,
+            Delivery = delivery,
+            Permissions = permissions,
             Attribution = Attribution
         },
         new()
@@ -28,8 +36,8 @@ internal sealed class PublishedLayerCatalog
             Crs = "OGC:CRS84",
             Dimensions = 2,
             Bounds = new() { West = 23.3209, South = 42.6972, East = 23.3229, North = 42.6982 },
-            Delivery = MetadataOnlyDelivery,
-            Permissions = PublicMetadataPermissions,
+            Delivery = delivery,
+            Permissions = permissions,
             Attribution = Attribution
         },
         new()
@@ -41,11 +49,12 @@ internal sealed class PublishedLayerCatalog
             Crs = "OGC:CRS84",
             Dimensions = 2,
             Bounds = new() { West = 23.3199, South = 42.6962, East = 23.3239, North = 42.6992 },
-            Delivery = MetadataOnlyDelivery,
-            Permissions = PublicMetadataPermissions,
+            Delivery = delivery,
+            Permissions = permissions,
             Attribution = Attribution
         }
-    ]);
+        ]);
+    }
 
     private static LayerDeliveryCapabilities MetadataOnlyDelivery { get; } = new()
     {

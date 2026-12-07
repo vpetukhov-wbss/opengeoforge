@@ -23,8 +23,9 @@ product backend -> OpenGeoForge private APIs/maps
 The backend contract remains independent of the reference React/Expo client.
 
 The implemented [v1 reference-layer catalogue](layer-catalogue.md) publishes anonymous
-synthetic metadata and `/openapi/v1.json`. The remaining API families below are proposed
-roadmap surfaces, not a claim that those routes already exist.
+synthetic metadata and `/openapi/v1.json`. The [bounded feature-query contract](feature-queries.md)
+implements list/detail and per-layer identify for the approved reference layers. Other API
+families below are proposed roadmap surfaces, not implemented routes.
 
 ## Public API surface
 

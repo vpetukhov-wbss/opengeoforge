@@ -7,6 +7,7 @@ docker compose --file compose.yaml exec -T postgres sh -ec '
   export MIGRATION_PASSWORD="$(cat /run/secrets/migration_password)"
   export APP_WRITER_PASSWORD="$(cat /run/secrets/app_writer_password)"
   export RENDER_READER_PASSWORD="$(cat /run/secrets/render_reader_password)"
-  test -n "$MIGRATION_PASSWORD" && test -n "$APP_WRITER_PASSWORD" && test -n "$RENDER_READER_PASSWORD"
+  export QUERY_READER_PASSWORD="$(cat /run/secrets/query_reader_password)"
+  test -n "$MIGRATION_PASSWORD" && test -n "$APP_WRITER_PASSWORD" && test -n "$RENDER_READER_PASSWORD" && test -n "$QUERY_READER_PASSWORD"
   exec psql -X -q -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1
 ' < database/bootstrap.sql

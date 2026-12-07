@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Npgsql" />
     <ProjectReference Include="../OpenGeoForge.Contracts/OpenGeoForge.Contracts.csproj" />
     <InternalsVisibleTo Include="GeoGateway.Api.Tests" />
   </ItemGroup>

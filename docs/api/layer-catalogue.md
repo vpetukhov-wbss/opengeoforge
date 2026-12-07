@@ -49,9 +49,11 @@ of the response.
 
 `permissions` is `{ "discover": true, "query": false, "render": false, "edit": false }`.
 `delivery` is `{ "geoJson": false, "wms": false, "wmts": false, "mvt": false }`.
-These flags describe effective public capabilities now: only metadata is available. The
-private GeoServer/GeoWebCache deployment does not enable public map delivery. Feature
-queries, caller/layer authorization and public map routes are subsequent roadmap tasks.
+These are the default flags when feature queries are disabled. The [bounded feature/identify
+slice](feature-queries.md) sets `query` and `geoJson` to true only with explicit
+`FeatureQueries:Enabled` configuration. They describe configured publication, not live
+availability. Private GeoServer/GeoWebCache does not enable public map delivery; caller/layer
+authorization and public map routes remain subsequent roadmap work.
 Never add restricted metadata to this anonymous registry. No CORS origins are enabled;
 same-origin browsers and server-to-server clients can consume it.
 
@@ -114,4 +116,4 @@ References: [ASP.NET OpenAPI generation](https://learn.microsoft.com/en-us/aspne
 
 The private-stack CI also compares HTTP metadata against actual PostGIS `ST_Extent`,
 geometry type, SRID, dimensions and source/license after the migration/GIS lifecycle checks.
-This is metadata acceptance; public feature-query acceptance remains #13/#16.
+The separate [feature-query acceptance](feature-queries.md) covers #13; the browser acceptance remains #16.

@@ -17,6 +17,7 @@
   },
   "include": [
     "Catalog/*.ts",
+    "FeatureQueries/*.ts",
     "generated/*.d.ts"
   ]
 }

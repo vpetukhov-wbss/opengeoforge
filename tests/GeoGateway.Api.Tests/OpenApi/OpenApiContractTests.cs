@@ -13,7 +13,7 @@ public sealed class OpenApiContractTests(WebApplicationFactory<Program> applicat
     : IClassFixture<WebApplicationFactory<Program>>
 {
     [Fact]
-    public async Task Versioned_document_contains_typed_catalogue_operations_and_errors_only()
+    public async Task Versioned_document_contains_typed_catalog_and_feature_operations_only()
     {
         using var client = application.CreateClient();
         using var request = new HttpRequestMessage(HttpMethod.Get, "/openapi/v1.json");
@@ -29,7 +29,7 @@ public sealed class OpenApiContractTests(WebApplicationFactory<Program> applicat
         Assert.Equal("v1", root.GetProperty("info").GetProperty("version").GetString());
         Assert.Equal("/", root.GetProperty("servers")[0].GetProperty("url").GetString());
         var paths = root.GetProperty("paths");
-        Assert.Equal(["/api/v1/layers", "/api/v1/layers/{layerId}"], paths.EnumerateObject().Select(path => path.Name).Order());
+        Assert.Equal(["/api/v1/features/{layerId}", "/api/v1/features/{layerId}/{featureId}", "/api/v1/identify/{layerId}", "/api/v1/layers", "/api/v1/layers/{layerId}"], paths.EnumerateObject().Select(path => path.Name).Order());
         var list = paths.GetProperty("/api/v1/layers").GetProperty("get");
         var detail = paths.GetProperty("/api/v1/layers/{layerId}").GetProperty("get");
         Assert.Equal("ListLayers", list.GetProperty("operationId").GetString());
@@ -42,6 +42,15 @@ public sealed class OpenApiContractTests(WebApplicationFactory<Program> applicat
             Assert.Contains("application/problem+json", operation.GetProperty("responses").GetProperty("500").GetRawText());
         }
         Assert.Contains("ProblemDetails", detail.GetProperty("responses").GetProperty("404").GetRawText());
+        foreach (var path in new[] { "/api/v1/features/{layerId}", "/api/v1/features/{layerId}/{featureId}", "/api/v1/identify/{layerId}" })
+        {
+            var operation = paths.GetProperty(path).GetProperty("get");
+            Assert.Contains("application/geo+json", operation.GetProperty("responses").GetProperty("200").GetRawText());
+            foreach (var status in new[] { "400", "404", "422", "500", "503", "504" })
+            {
+                Assert.Contains("application/problem+json", operation.GetProperty("responses").GetProperty(status).GetRawText());
+            }
+        }
         var parameter = detail.GetProperty("parameters")[0];
         Assert.Equal("layerId", parameter.GetProperty("name").GetString());
         Assert.True(parameter.GetProperty("required").GetBoolean());
@@ -51,6 +60,14 @@ public sealed class OpenApiContractTests(WebApplicationFactory<Program> applicat
         var schemas = root.GetProperty("components").GetProperty("schemas");
         Assert.Equal("integer", schemas.GetProperty("LayerMetadata").GetProperty("properties").GetProperty("dimensions").GetProperty("type").GetString());
         Assert.Equal("number", schemas.GetProperty("LayerBounds").GetProperty("properties").GetProperty("west").GetProperty("type").GetString());
+        Assert.Contains("type", schemas.GetProperty("GeoJsonFeature").GetProperty("required").EnumerateArray().Select(value => value.GetString()));
+        Assert.Contains("type", schemas.GetProperty("GeoJsonFeatureCollection").GetProperty("required").EnumerateArray().Select(value => value.GetString()));
+        var polygonPosition = schemas.GetProperty("GeoJsonGeometryPolygonGeometry").GetProperty("properties")
+            .GetProperty("coordinates").GetProperty("items").GetProperty("items");
+        Assert.Equal(2, polygonPosition.GetProperty("maxItems").GetInt32());
+        Assert.Equal("number", polygonPosition.GetProperty("items").GetProperty("type").GetString());
+        var featureParameters = paths.GetProperty("/api/v1/features/{layerId}").GetProperty("get").GetProperty("parameters");
+        Assert.True(featureParameters.EnumerateArray().Single(parameter => parameter.GetProperty("name").GetString() == "bbox").GetProperty("required").GetBoolean());
         foreach (var name in new[] { "ProblemDetails", "HttpValidationProblemDetails" })
         {
             Assert.Equal("string", schemas.GetProperty(name).GetProperty("properties").GetProperty("traceId").GetProperty("type").GetString());

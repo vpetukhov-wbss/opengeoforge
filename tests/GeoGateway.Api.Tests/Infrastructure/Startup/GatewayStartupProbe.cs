@@ -1,10 +1,10 @@
 using System.Diagnostics;
 
-namespace GeoGateway.Api.Tests.Health.Infrastructure;
+namespace GeoGateway.Api.Tests.Infrastructure.Startup;
 
 internal static class GatewayStartupProbe
 {
-    internal static async Task<StartupFailure> RunInvalidAsync(string serviceName, CancellationToken cancellationToken)
+    internal static async Task<StartupFailure> RunInvalidAsync(StartupProbeRequest request, CancellationToken cancellationToken)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(15));
@@ -22,7 +22,11 @@ internal static class GatewayStartupProbe
         process.StartInfo.Environment["ASPNETCORE_ENVIRONMENT"] = "Production";
         process.StartInfo.ArgumentList.Add(typeof(Program).Assembly.Location);
         process.StartInfo.ArgumentList.Add("--Gateway:ServiceName");
-        process.StartInfo.ArgumentList.Add(serviceName);
+        process.StartInfo.ArgumentList.Add(request.ServiceName);
+        foreach (var argument in request.Arguments)
+        {
+            process.StartInfo.ArgumentList.Add(argument);
+        }
         process.StartInfo.ArgumentList.Add("--urls");
         process.StartInfo.ArgumentList.Add("http://127.0.0.1:0");
         cancellationToken.ThrowIfCancellationRequested();

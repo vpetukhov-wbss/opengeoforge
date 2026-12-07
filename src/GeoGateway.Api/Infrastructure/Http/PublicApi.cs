@@ -31,7 +31,7 @@ internal static class PublicApi
             {
                 document.Info.Title = "OpenGeoForge application API";
                 document.Info.Version = "v1";
-                document.Info.Description = "Public synthetic reference-layer metadata. Application features and map delivery are added by later roadmap issues.";
+                document.Info.Description = "Public synthetic reference-layer metadata and bounded GeoJSON feature/identify queries. Private and tenant data require later authorization work.";
                 document.Servers = [new OpenApiServer { Url = "/" }];
                 return Task.CompletedTask;
             });
