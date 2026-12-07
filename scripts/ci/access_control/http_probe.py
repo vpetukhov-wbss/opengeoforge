@@ -22,5 +22,6 @@ def request(compose: list[str], path: str, token: str | None = "user") -> tuple[
         raise RuntimeError("Private HTTP response has no header/body boundary.")
     lines = head.splitlines()
     status = int(lines[0].split()[1])
-    headers = dict(line.lower().split(":", 1) for line in lines[1:] if ":" in line)
+    headers = {name.lower(): value for line in lines[1:] if ":" in line
+               for name, value in [line.split(":", 1)]}
     return status, headers, body
