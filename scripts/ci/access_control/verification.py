@@ -1,6 +1,7 @@
 """Exercise real signed user/service claims against the actual private Gateway/PostGIS."""
 
 import json
+import math
 import time
 from concurrent.futures import ThreadPoolExecutor
 from .http_probe import request
@@ -33,18 +34,26 @@ def verify(compose: list[str]) -> dict:
     for path in paths[2:]:
         status, _, _ = request(compose, path, "no-query-scope")
         assert status == 403
-    # This caller has its own budget. CI sets 120/min; 121 requests must exhaust it.
+    # A token bucket permits an initial burst and replenishes during transport time.
     started = time.monotonic()
     with ThreadPoolExecutor(max_workers=8) as pool:
         statuses = list(pool.map(lambda _: request(compose, "/api/v1/layers/reference-points", "limited")[0], range(120)))
     assert statuses == [200] * 120, f"Unexpected statuses inside the caller allowance: {sorted(set(statuses))}"
-    status, headers, body = request(compose, "/api/v1/layers/reference-points", "limited")
+    permitted = 120
+    for _ in range(120):
+        assert time.monotonic() - started < 30, "Rate probe exceeded its bounded test deadline."
+        status, headers, body = request(compose, "/api/v1/layers/reference-points", "limited")
+        if status == 429:
+            break
+        assert status == 200, f"Unexpected status while exhausting caller allowance: HTTP {status}."
+        permitted += 1
+    else:
+        raise RuntimeError("Caller limiter did not reject within the bounded request allowance.")
     elapsed = time.monotonic() - started
-    assert elapsed < 60, f"Rate probe crossed the replenishment window ({elapsed:.1f}s)."
-    response_kind = json.loads(body).get("type", "metadata")
-    assert status == 429, f"Request 121 returned HTTP {status}, kind={response_kind}, after {elapsed:.1f}s; expected exhausted caller budget."
+    assert permitted <= 120 + math.ceil(2 * elapsed), "Caller exceeded initial burst plus its 120/min refill envelope."
     assert int(headers.get("retry-after", "0")) >= 1, "429 response lacks a positive Retry-After."
     assert json.loads(body)["type"] == "urn:opengeoforge:problem:request-budget-exceeded"
-    evidence["rateLimit"] = {"allowed": 120, "exhaustedStatus": status, "retryAfterPresent": True}
+    evidence["rateLimit"] = {"initialBurst": 120, "refillPerMinute": 120, "permittedBeforeRejection": permitted,
+                             "elapsedSeconds": round(elapsed, 3), "exhaustedStatus": status, "retryAfterPresent": True}
     print("Real JWT user/service, 401/403, tenant/layer/scope isolation and 429 contracts passed.")
     return evidence

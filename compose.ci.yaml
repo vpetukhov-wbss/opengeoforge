@@ -19,7 +19,6 @@ services:
       AccessControl__Audience: opengeoforge-ci
       AccessControl__TenantId: ci-tenant
       AccessControl__SigningKeysFile: /run/secrets/auth_public_jwks
-      Logging__LogLevel__GeoGateway.Api.Features.AccessControl.Limits.ConfigureAccessLimits: Debug
     secrets:
       - query_reader_password
       - auth_public_jwks

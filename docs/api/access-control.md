@@ -95,8 +95,11 @@ connection IP. Spoofed forwarding headers and unvalidated JWT contents are not i
 | `ConcurrentQueriesPerCaller` | 2 | 1–ConcurrentQueries |
 | `RequestTimeoutSeconds` | 12 | 1–30 seconds |
 
-Rates are token buckets replenished once a minute, initially full; they are not rolling
-windows. Exhaustion/concurrency contention returns 429 immediately with `Retry-After`
+Rates are initially full token buckets: the configured value is both burst capacity and
+the refill rate per minute. The native partition helper replenishes by elapsed time on a
+shared timer, so a 120/min bucket can admit its initial 120 plus tokens restored while
+requests are in transit (about 2/second). This is not a strict count in a rolling or fixed
+one-minute window. Exhaustion/concurrency contention returns 429 immediately with `Retry-After`
 seconds and safe Problem Details. Concurrency rejection uses a one-second retry hint;
 clients should back off rather than assume a reservation. Rejected requests may consume
 an earlier bucket's tokens. Admission precedes authorization, so an exhausted request may
@@ -109,6 +112,7 @@ is not a hard process kill or a promise to replace a partially streamed response
 SQL statement/lock/command and query I/O deadlines. Leases release after completion or
 observed cancellation. These limits are per process, not distributed quotas or perimeter
 DDoS protection; scaling, edge controls and capacity evidence remain separate work.
+The host owns and disposes both the chain and all inner partition limiters at shutdown.
 
 AllowedOrigins is empty by default. Configure canonical exact HTTPS origins (HTTP loopback
 is allowed for local clients), with no wildcard, trailing slash, path, credentials, query
@@ -149,4 +153,6 @@ No production deployment, credential rotation or production-readiness approval i
 References: [ASP.NET JWT bearer](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/configure-jwt-bearer-authentication?view=aspnetcore-10.0),
 [rate limiting](https://learn.microsoft.com/en-us/aspnet/core/performance/rate-limit?view=aspnetcore-10.0),
 [request timeouts](https://learn.microsoft.com/en-us/aspnet/core/performance/timeouts?view=aspnetcore-10.0),
-[CORS](https://learn.microsoft.com/en-us/aspnet/core/security/cors?view=aspnetcore-10.0).
+[CORS](https://learn.microsoft.com/en-us/aspnet/core/security/cors?view=aspnetcore-10.0),
+[pinned token-bucket refill](https://github.com/dotnet/runtime/blob/v10.0.15/src/libraries/System.Threading.RateLimiting/src/System/Threading/RateLimiting/TokenBucketRateLimiter.cs),
+[partition timer ownership](https://github.com/dotnet/runtime/blob/v10.0.15/src/libraries/System.Threading.RateLimiting/src/System/Threading/RateLimiting/ChainedPartitionedRateLimiter.cs).

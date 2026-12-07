@@ -10,16 +10,17 @@ using Microsoft.Extensions.Options;
 namespace GeoGateway.Api.Features.AccessControl.Limits;
 
 internal sealed class ConfigureAccessLimits(IOptions<AccessLimitsOptions> configuration, ILogger<ConfigureAccessLimits> logger)
-    : IConfigureOptions<RateLimiterOptions>, IConfigureOptions<RequestTimeoutOptions>
+    : IConfigureOptions<RateLimiterOptions>, IConfigureOptions<RequestTimeoutOptions>, IDisposable
 {
     internal const string TimeoutPolicy = "ApplicationRequest";
+    private readonly List<PartitionedRateLimiter<HttpContext>> ownedLimiters = [];
 
     public void Configure(RateLimiterOptions options)
     {
         var limits = configuration.Value;
         logger.LogInformation("Gateway admission budgets: caller {CallerRate}/min, global {GlobalRate}/min.", limits.RequestsPerMinute, limits.GlobalRequestsPerMinute);
         options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-        options.GlobalLimiter = PartitionedRateLimiter.CreateChained(
+        PartitionedRateLimiter<HttpContext>[] partitions = [
             PartitionedRateLimiter.Create<HttpContext, string>(context => IsApplication(context)
                 ? RateLimitPartition.GetTokenBucketLimiter("application", _ => Bucket(limits.GlobalRequestsPerMinute))
                 : RateLimitPartition.GetNoLimiter("public")),
@@ -34,7 +35,11 @@ internal sealed class ConfigureAccessLimits(IOptions<AccessLimitsOptions> config
                 : RateLimitPartition.GetNoLimiter("metadata")),
             PartitionedRateLimiter.Create<HttpContext, CallerPartition>(context => IsExpensive(context)
                 ? RateLimitPartition.GetConcurrencyLimiter(Caller(context), _ => Concurrent(limits.ConcurrentQueriesPerCaller))
-                : RateLimitPartition.GetNoLimiter(default(CallerPartition))));
+                : RateLimitPartition.GetNoLimiter(default(CallerPartition)))];
+        ownedLimiters.AddRange(partitions);
+        var chain = PartitionedRateLimiter.CreateChained(partitions);
+        ownedLimiters.Add(chain);
+        options.GlobalLimiter = chain;
         options.OnRejected = async (rejection, _) =>
         {
             var retry = rejection.Lease.TryGetMetadata(MetadataName.RetryAfter, out var duration)
@@ -57,7 +62,7 @@ internal sealed class ConfigureAccessLimits(IOptions<AccessLimitsOptions> config
         TokenLimit = permits,
         TokensPerPeriod = permits,
         ReplenishmentPeriod = TimeSpan.FromMinutes(1),
-        AutoReplenishment = true,
+        AutoReplenishment = false, // The partition helper uses its shared timer for elapsed-time refill.
         QueueLimit = 0
     };
 
@@ -65,6 +70,13 @@ internal sealed class ConfigureAccessLimits(IOptions<AccessLimitsOptions> config
     {
         logger.LogDebug("Creating caller token bucket with {Permits} permits.", permits);
         return Bucket(permits);
+    }
+
+    public void Dispose()
+    {
+        // The middleware and chained facade do not own these inner partition timers.
+        for (var index = ownedLimiters.Count - 1; index >= 0; index--) ownedLimiters[index].Dispose();
+        ownedLimiters.Clear();
     }
 
     private static ConcurrencyLimiterOptions Concurrent(int permits) => new() { PermitLimit = permits, QueueLimit = 0 };
