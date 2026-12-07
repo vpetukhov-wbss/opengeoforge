@@ -41,7 +41,8 @@ def verify(compose: list[str]) -> dict:
     status, headers, body = request(compose, "/api/v1/layers/reference-points", "limited")
     elapsed = time.monotonic() - started
     assert elapsed < 60, f"Rate probe crossed the replenishment window ({elapsed:.1f}s)."
-    assert status == 429, f"Request 121 returned HTTP {status} after {elapsed:.1f}s; expected exhausted caller budget."
+    response_kind = json.loads(body).get("type", "metadata")
+    assert status == 429, f"Request 121 returned HTTP {status}, kind={response_kind}, after {elapsed:.1f}s; expected exhausted caller budget."
     assert int(headers.get("retry-after", "0")) >= 1, "429 response lacks a positive Retry-After."
     assert json.loads(body)["type"] == "urn:opengeoforge:problem:request-budget-exceeded"
     evidence["rateLimit"] = {"allowed": 120, "exhaustedStatus": status, "retryAfterPresent": True}

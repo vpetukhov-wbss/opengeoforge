@@ -9,7 +9,7 @@ using Microsoft.Extensions.Options;
 
 namespace GeoGateway.Api.Features.AccessControl.Limits;
 
-internal sealed class ConfigureAccessLimits(IOptions<AccessLimitsOptions> configuration)
+internal sealed class ConfigureAccessLimits(IOptions<AccessLimitsOptions> configuration, ILogger<ConfigureAccessLimits> logger)
     : IConfigureOptions<RateLimiterOptions>, IConfigureOptions<RequestTimeoutOptions>
 {
     internal const string TimeoutPolicy = "ApplicationRequest";
@@ -17,13 +17,14 @@ internal sealed class ConfigureAccessLimits(IOptions<AccessLimitsOptions> config
     public void Configure(RateLimiterOptions options)
     {
         var limits = configuration.Value;
+        logger.LogInformation("Gateway admission budgets: caller {CallerRate}/min, global {GlobalRate}/min.", limits.RequestsPerMinute, limits.GlobalRequestsPerMinute);
         options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
         options.GlobalLimiter = PartitionedRateLimiter.CreateChained(
             PartitionedRateLimiter.Create<HttpContext, string>(context => IsApplication(context)
                 ? RateLimitPartition.GetTokenBucketLimiter("application", _ => Bucket(limits.GlobalRequestsPerMinute))
                 : RateLimitPartition.GetNoLimiter("public")),
             PartitionedRateLimiter.Create<HttpContext, CallerPartition>(context => IsApplication(context)
-                ? RateLimitPartition.GetTokenBucketLimiter(Caller(context), _ => Bucket(limits.RequestsPerMinute))
+                ? RateLimitPartition.GetTokenBucketLimiter(Caller(context), _ => CallerBucket(limits.RequestsPerMinute))
                 : RateLimitPartition.GetNoLimiter(default(CallerPartition))),
             PartitionedRateLimiter.Create<HttpContext, string>(context => IsApplication(context)
                 ? RateLimitPartition.GetConcurrencyLimiter("application", _ => Concurrent(limits.ConcurrentRequests))
@@ -59,6 +60,12 @@ internal sealed class ConfigureAccessLimits(IOptions<AccessLimitsOptions> config
         AutoReplenishment = true,
         QueueLimit = 0
     };
+
+    private TokenBucketRateLimiterOptions CallerBucket(int permits)
+    {
+        logger.LogDebug("Creating caller token bucket with {Permits} permits.", permits);
+        return Bucket(permits);
+    }
 
     private static ConcurrencyLimiterOptions Concurrent(int permits) => new() { PermitLimit = permits, QueueLimit = 0 };
 
