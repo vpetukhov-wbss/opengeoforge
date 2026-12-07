@@ -4,6 +4,10 @@ Read and follow [the shared engineering guide](../docs/engineering/assistant-gui
 and [CLAUDE.md](../CLAUDE.md) before implementing or reviewing changes. Those files hold
 the maintained delivery and GIS rules; this entrypoint deliberately does not duplicate them.
 
+Also follow the [.NET read order](../docs/engineering/dotnet/README.md) and
+[project design conventions](../docs/engineering/dotnet/design-conventions.md), including
+domain folders and immutable parameter models instead of more than three primitive/scalar arguments.
+
 Use the [capability map](../docs/engineering/assistant-capability-map.md) to find existing
 role prompts, review commands and playbooks. Read the relevant source files explicitly
 when they are not available through the current client's native agent/skill interface.

@@ -7,6 +7,7 @@ entrypoints, not a claim that every assistant implements the same agent runtime.
 | --- | --- | --- |
 | Product/GIS rules | `CLAUDE.md` | Explicitly required by both repository entrypoints |
 | Shared delivery baseline | Linked from `CLAUDE.md` | `AGENTS.md` / `.github/copilot-instructions.md` link the same guide |
+| Source .NET/C# rules | Original path-scoped rules | [Mandatory .NET read order](dotnet/README.md) loads reviewed local copies explicitly; [project conventions](dotnet/design-conventions.md) include domain folders and the three-scalar parameter limit |
 | Role prompts below | Existing `.claude/agents` files | Read the role prompt as task context; native agent invocation depends on the client |
 | Playbooks below | Existing `.claude/skills` files | Read the applicable `SKILL.md` and follow its checklist explicitly |
 | Review commands below | Existing slash-command files | Read the command file; do not assume slash-command compatibility |

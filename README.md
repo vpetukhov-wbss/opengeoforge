@@ -151,8 +151,10 @@ only; production TLS and private infrastructure are separate delivery tasks.
 ### Source layout
 
 - `src/GeoGateway.Api/Features/<Feature>/`: feature-specific endpoints and behavior.
+- `src/GeoGateway.Api/Features/Catalog/`: Catalog endpoints, filters, errors, rules and publication registry.
 - `src/GeoGateway.Api/Configuration/`: validated runtime configuration.
 - `src/OpenGeoForge.Contracts/`: deliberately small public transport contracts.
+- `src/OpenGeoForge.Contracts/Catalog/`: Catalog models and responses, built with named immutable initialization.
 - `tests/GeoGateway.Api.Tests/`: HTTP startup/readiness and diagnostic-redaction tests.
 - `tests/GeoGateway.Client.ContractTests/`: generated TypeScript consumer acceptance; dev-only Node/npm tools.
 

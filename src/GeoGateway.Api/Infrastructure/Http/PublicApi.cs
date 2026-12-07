@@ -45,15 +45,19 @@ internal static class PublicApi
             context.Response.Headers.CacheControl = "no-store";
             await next(context);
         });
-        app.UseExceptionHandler(errorApp => errorApp.Run(context => TypedResults.Problem(
-            statusCode: StatusCodes.Status500InternalServerError, title: "An unexpected error occurred.",
-            instance: context.Request.Path,
-            extensions: new Dictionary<string, object?> { ["traceId"] = context.TraceIdentifier }).ExecuteAsync(context)));
-        app.UseStatusCodePages(context => TypedResults.Problem(
-            statusCode: context.HttpContext.Response.StatusCode,
-            instance: context.HttpContext.Request.Path,
-            extensions: new Dictionary<string, object?> { ["traceId"] = context.HttpContext.TraceIdentifier })
-            .ExecuteAsync(context.HttpContext));
+        app.UseExceptionHandler(errorApp => errorApp.Run(context => TypedResults.Problem(new ProblemDetails
+        {
+            Status = StatusCodes.Status500InternalServerError,
+            Title = "An unexpected error occurred.",
+            Instance = context.Request.Path,
+            Extensions = { ["traceId"] = context.TraceIdentifier }
+        }).ExecuteAsync(context)));
+        app.UseStatusCodePages(context => TypedResults.Problem(new ProblemDetails
+        {
+            Status = context.HttpContext.Response.StatusCode,
+            Instance = context.HttpContext.Request.Path,
+            Extensions = { ["traceId"] = context.HttpContext.TraceIdentifier }
+        }).ExecuteAsync(context.HttpContext));
     }
 
     internal static void MapPublicOpenApi(this IEndpointRouteBuilder endpoints)
@@ -62,11 +66,15 @@ internal static class PublicApi
         endpoints.MapOpenApi().AllowAnonymous().AddEndpointFilter((context, next) =>
         {
             var failures = validation.Validate(context.HttpContext);
-            return failures.Count == 0 ? next(context) : ValueTask.FromResult<object?>(TypedResults.Problem(
-                statusCode: StatusCodes.Status404NotFound, title: "API document not found",
-                type: "urn:opengeoforge:problem:document-not-found", detail: failures[0],
-                instance: context.HttpContext.Request.Path,
-                extensions: new Dictionary<string, object?> { ["traceId"] = context.HttpContext.TraceIdentifier }));
+            return failures.Count == 0 ? next(context) : ValueTask.FromResult<object?>(TypedResults.Problem(new ProblemDetails
+            {
+                Status = StatusCodes.Status404NotFound,
+                Title = "API document not found",
+                Type = "urn:opengeoforge:problem:document-not-found",
+                Detail = failures[0],
+                Instance = context.HttpContext.Request.Path,
+                Extensions = { ["traceId"] = context.HttpContext.TraceIdentifier }
+            }));
         });
     }
 }
