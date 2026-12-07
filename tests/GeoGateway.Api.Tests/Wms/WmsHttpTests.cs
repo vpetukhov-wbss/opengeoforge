@@ -131,7 +131,9 @@ public sealed class WmsHttpTests(WebApplicationFactory<Program> application, Tes
         using var client = hosted.CreateClient();
         if (secured) client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", issuer.Create(new()
         {
-            Scope = "ogf.maps.read", Layers = ["reference-points"], Tenant = "tenant-a"
+            Scope = "ogf.maps.read",
+            Layers = ["reference-points"],
+            Tenant = "tenant-a"
         }));
         var expected = secured ? HttpStatusCode.Forbidden : HttpStatusCode.Unauthorized;
         using var missing = await client.GetAsync(WmsFixture.Path.Replace("&LAYERS=reference-points", "", StringComparison.Ordinal), CancellationToken.None);

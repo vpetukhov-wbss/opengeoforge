@@ -1,8 +1,8 @@
 using GeoGateway.Api.Features.Wms.Configuration;
 using GeoGateway.Api.Features.Wms.Configuration.Rules;
 using GeoGateway.Api.Features.Wms.Endpoints;
-using GeoGateway.Api.Features.Wms.Rendering;
 using GeoGateway.Api.Features.Wms.OpenApi;
+using GeoGateway.Api.Features.Wms.Rendering;
 using GeoGateway.Api.Validation;
 using Microsoft.Extensions.Options;
 
