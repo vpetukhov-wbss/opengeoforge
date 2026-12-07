@@ -30,10 +30,11 @@ def sql(statement: str) -> str:
 
 
 def get(path: str, expected: int = 200) -> dict:
-    # HTTP/1.0 uses connection-close framing: no published host port, extra image or frontend.
-    raw = subprocess.run(COMPOSE + ["exec", "-T", "redis", "busybox", "nc", "-w", "8", "gateway", "8080"],
-                         cwd=ROOT, input=f"GET {path} HTTP/1.0\r\nHost: gateway\r\nAccept: application/geo+json\r\n\r\n",
-                         text=True, capture_output=True, timeout=12, check=True).stdout
+    # Reuse the stack's real curl client: bounded HTTP framing, including 4xx bodies.
+    raw = subprocess.run(COMPOSE + ["exec", "-T", "geoserver", "curl", "--disable", "--silent", "--show-error",
+                                    "--max-time", "8", "--include", "--http1.0", "--header", "Accept: application/geo+json",
+                                    f"http://gateway:8080{path}"],
+                         cwd=ROOT, text=True, capture_output=True, timeout=12, check=True).stdout
     header, separator, body = raw.partition("\n\n")
     if not separator:
         raise RuntimeError("Private HTTP response has no header/body boundary.")

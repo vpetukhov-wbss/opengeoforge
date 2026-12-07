@@ -97,6 +97,9 @@ Database and login are fixed to `opengeoforge` / `opengeoforge_query_reader`. Th
 separate from writer/render/admin accounts, with only explicit SELECT on publication views,
 read-only defaults and server time budgets. Bootstrap/migration 003 provisions this for
 **development/CI**; it is not an automatic production migration or password rotation.
+The password-based profile explicitly disables GSSAPI negotiation; TLS VerifyFull remains
+the default, without an optional Kerberos native-library dependency. See the [driver security
+guidance](https://www.npgsql.org/doc/security.html).
 Npgsql is pinned to 10.0.4, matching the .NET 10 dependency line; 11.0.0 would introduce
 Microsoft.Extensions 11 dependencies. [Package metadata](https://www.nuget.org/packages/Npgsql/10.0.4)
 and [driver guidance](https://www.npgsql.org/doc/basic-usage.html) were reviewed on 2026-12-07.

@@ -32,6 +32,7 @@ internal sealed class FeatureQueryStore : IAsyncDisposable
             Database = "opengeoforge",
             Username = "opengeoforge_query_reader",
             SslMode = configuration.UseTls ? SslMode.VerifyFull : SslMode.Disable,
+            GssEncryptionMode = GssEncryptionMode.Disable, // This profile uses a password and TLS, not Kerberos.
             Timeout = 2,
             CommandTimeout = 3,
             CancellationTimeout = 1000,
@@ -42,7 +43,7 @@ internal sealed class FeatureQueryStore : IAsyncDisposable
         };
         var builder = new NpgsqlDataSourceBuilder(connection.ConnectionString);
         builder.UsePasswordProvider(
-            _ => File.ReadAllText(configuration.PasswordFile).Trim(),
+            _ => throw new NotSupportedException("Feature queries require asynchronous database connections."),
             async (_, cancellationToken) => (await File.ReadAllTextAsync(configuration.PasswordFile, cancellationToken)).Trim());
         dataSource = builder.Build();
     }
