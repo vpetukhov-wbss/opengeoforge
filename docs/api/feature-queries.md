@@ -29,7 +29,7 @@ CQL/ECQL, SQL expressions, client-selected fields/CRS or cross-origin permission
 | Cursor | At most 104 characters; returned by the exact normalized layer/operation/bbox/limit/name/location query |
 | Query keys | Case-sensitive allowlist, one value each; unknown/repeated keys rejected; any single value at most 512 characters |
 | Result geometry | At most 10,000 vertices across the entire returned page, including polygon closures and holes; detail uses the same budget |
-| Work | At most `limit + 1` candidate rows; no count query; 2-second SQL statement, 500-ms lock, 3-second driver command, 5-second linked request-I/O deadline; at most 8 pooled connections |
+| Work | At most `limit + 1` candidate rows; no count query; 2-second SQL statement, 500-ms lock, 3-second driver command, 5-second linked query-I/O deadline; at most 8 pooled connections |
 
 List/identify select features intersecting bbox (including its boundary), then return their
 whole geometry. They do not clip geometry. Identify additionally requires `ST_DWithin`
@@ -118,7 +118,7 @@ readable mounts with its own secret manager/ownership policy.
 | Unknown/unpublished feature | 404 `feature-not-found` |
 | Whole-page vertex budget exceeded | 422 `feature-vertex-limit` |
 | Disabled/unavailable database | 503 `feature-query-unavailable` |
-| SQL/lock/command/request-I/O time budget exceeded | 504 `feature-query-timeout` |
+| SQL/lock/command/query-I/O time budget exceeded | 504 `feature-query-timeout` |
 | Unexpected failure | Safe generic 500 |
 
 No dependency error, SQL, connection string, host or secret is included in public errors.

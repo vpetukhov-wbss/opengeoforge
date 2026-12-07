@@ -18,7 +18,7 @@ RFC 7946 serialization at the authoritative spatial engine.
 Security-barrier owner views filter the reserved synthetic source and its license/CRS
 metadata before public predicates. Client data never forms SQL identifiers or unrestricted
 CQL. Bounded bbox, UUID keyset pages, exact allowlisted name, page-wide vertex budget,
-SQL/lock/driver/request-I/O deadlines and an eight-connection pool constrain work. The
+SQL/lock/driver/query-I/O deadlines and an eight-connection pool constrain work. The
 lookahead establishes continuation without unbounded totals. Insufficient vertex budget
 rejects the whole page. Public output uses known-SRID transformation and winding only;
 it does not silently repair, reduce precision or flatten unsupported geometry types.

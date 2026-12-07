@@ -21,7 +21,9 @@ internal sealed class FeatureQuerySchemaTransformer : IOpenApiSchemaTransformer
         {
             var position = new OpenApiSchema
             {
-                Type = JsonSchemaType.Array, MinItems = 2, MaxItems = 2,
+                Type = JsonSchemaType.Array,
+                MinItems = 2,
+                MaxItems = 2,
                 Items = new OpenApiSchema { Type = JsonSchemaType.Number, Format = "double" }
             };
             schema.Properties ??= new Dictionary<string, IOpenApiSchema>();
@@ -29,7 +31,8 @@ internal sealed class FeatureQuerySchemaTransformer : IOpenApiSchemaTransformer
                 ? new OpenApiSchema { Type = JsonSchemaType.Array, MinItems = 2, Items = position }
                 : new OpenApiSchema
                 {
-                    Type = JsonSchemaType.Array, MinItems = 1,
+                    Type = JsonSchemaType.Array,
+                    MinItems = 1,
                     Items = new OpenApiSchema { Type = JsonSchemaType.Array, MinItems = 4, Items = position }
                 };
         }

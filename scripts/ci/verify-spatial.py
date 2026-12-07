@@ -150,14 +150,18 @@ ROLLBACK;
     for table in TABLES:
         if query_as("query_reader", f"SELECT count(*) FROM api_reference.{table}") != "1":
             raise RuntimeError("Approved public query view is not readable.")
-        for sql in (
-            f"SELECT * FROM features.{table}", f"SELECT * FROM rendering.{table}",
-            f"UPDATE api_reference.{table} SET name = 'denied'", f"DELETE FROM api_reference.{table}",
-            "CREATE TEMP TABLE denied(id integer)", "SET ROLE opengeoforge_migrator",
-            "SELECT * FROM migrations.history",
+        if query_as("query_reader", f"SELECT NOT has_table_privilege(current_user, 'api_reference.{table}', 'INSERT,UPDATE,DELETE,TRUNCATE')") != "t":
+            raise RuntimeError("Public query login unexpectedly has write grants.")
+        for statement, state in (
+            (f"SELECT * FROM features.{table}", "42501"), (f"SELECT * FROM rendering.{table}", "42501"),
+            # Joined publication views are intrinsically non-updatable, before executor ACL checks.
+            (f"UPDATE api_reference.{table} SET name = 'denied'", "55000"),
+            (f"DELETE FROM api_reference.{table}", "55000"),
+            ("CREATE TEMP TABLE denied(id integer)", "42501"), ("SET ROLE opengeoforge_migrator", "42501"),
+            ("SELECT * FROM migrations.history", "42501"),
         ):
-            # Prove grants, independently of the reader's additional read-only default.
-            query_as("query_reader", "BEGIN READ WRITE; " + sql + "; ROLLBACK;", "42501")
+            # Prove ACL/view behavior independently of the additional read-only default.
+            query_as("query_reader", "BEGIN READ WRITE; " + statement + "; ROLLBACK;", state)
     if query_as("query_reader", "SHOW default_transaction_read_only") != "on":
         raise RuntimeError("Public query login is not read-only by default.")
     if query_as("query_reader", "SHOW statement_timeout") != "2s":

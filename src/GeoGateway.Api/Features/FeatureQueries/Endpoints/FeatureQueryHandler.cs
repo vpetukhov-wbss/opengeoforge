@@ -42,7 +42,8 @@ internal static class FeatureQueryHandler
             }
             return TypedResults.Json(new GeoJsonFeatureCollection
             {
-                Features = page.Features, NextCursor = page.NextCursor
+                Features = page.Features,
+                NextCursor = page.NextCursor
             }, contentType: "application/geo+json");
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)

@@ -13,9 +13,12 @@ public sealed class FeatureQuerySqlTests
         await using var dataSource = NpgsqlDataSource.Create("Host=localhost;Username=unused;Database=unused");
         var query = new FeatureQuery
         {
-            LayerId = "reference-points", Operation = FeatureOperation.Identify, Limit = 100,
+            LayerId = "reference-points",
+            Operation = FeatureOperation.Identify,
+            Limit = 100,
             Bounds = new() { West = 23, South = 42, East = 24, North = 43 },
-            Location = new(23.5, 42.5, 500), Name = "' OR 1=1 --"
+            Location = new(23.5, 42.5, 500),
+            Name = "' OR 1=1 --"
         };
         await using var command = FeatureQuerySql.Create(dataSource, query);
         Assert.DoesNotContain(query.Name, command.CommandText);
@@ -34,8 +37,10 @@ public sealed class FeatureQuerySqlTests
         await using var dataSource = NpgsqlDataSource.Create("Host=localhost;Username=unused;Database=unused");
         Assert.Throws<InvalidOperationException>(() => FeatureQuerySql.Create(dataSource, new FeatureQuery
         {
-            LayerId = "features.reference_points; DROP TABLE features.reference_points", Operation = FeatureOperation.Detail,
-            Limit = 1, FeatureId = Guid.NewGuid()
+            LayerId = "features.reference_points; DROP TABLE features.reference_points",
+            Operation = FeatureOperation.Detail,
+            Limit = 1,
+            FeatureId = Guid.NewGuid()
         }));
     }
 }

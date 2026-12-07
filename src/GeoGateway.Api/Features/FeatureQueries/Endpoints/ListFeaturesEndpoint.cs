@@ -16,6 +16,8 @@ internal static class ListFeaturesEndpoint
         HttpContext context, PublishedLayerCatalog catalog, FeatureQueryStore store, CancellationToken cancellationToken) =>
         FeatureQueryHandler.HandleAsync(new FeatureQueryInput
         {
-            LayerId = layerId, Operation = FeatureOperation.List, Parameters = context.Request.Query
+            LayerId = layerId,
+            Operation = FeatureOperation.List,
+            Parameters = context.Request.Query
         }, context, catalog, store, cancellationToken);
 }

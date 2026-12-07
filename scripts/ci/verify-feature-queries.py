@@ -154,7 +154,7 @@ def query_fixture_contracts() -> dict:
     assert len(get(identify_path("reference-polygons", bbox=FIXTURE_BBOX, longitude=25.46, latitude=42.7,
                                 radiusMeters=1, name="CI query hole"))["features"]) == 1
     # SQL also tests a known 3857 -> 4326 transformation independently of API serialization.
-    assert sql("SELECT abs(public.ST_X(public.ST_Transform(public.ST_SetSRID(public.ST_Point(2596182.032331646886,5266071.316349922679),3857),4326))-23.3219)<0.000001") == "t"
+    assert sql("SELECT public.ST_Distance(public.ST_Transform(public.ST_SetSRID(public.ST_Point(2596182.032331646886,5266071.316349922679),3857),4326),public.ST_SetSRID(public.ST_Point(23.3219,42.6977),4326))<0.000000001") == "t"
     first = get(list_path("reference-points", bbox=FIXTURE_BBOX, name="CI query page", limit=100))
     assert len(first["features"]) == 100 and first["nextCursor"]
     second = get(list_path("reference-points", bbox=FIXTURE_BBOX, name="CI query page", limit=100, cursor=first["nextCursor"]))

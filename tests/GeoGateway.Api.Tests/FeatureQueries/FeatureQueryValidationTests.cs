@@ -77,7 +77,7 @@ public sealed class FeatureQueryValidationTests
         var id = Guid.NewGuid();
         var cursor = FeatureCursor.Create(query, id);
         Assert.Equal(104, cursor.Length);
-        Assert.True(FeatureCursor.Matches(query with { Cursor = cursor }));
+        Assert.True(new FeatureCursorRule().IsSatisfiedBy(query with { Cursor = cursor }));
         Assert.Equal(id, FeatureCursor.After(query with { Cursor = cursor }));
         foreach (var changed in new[]
         {
@@ -86,7 +86,7 @@ public sealed class FeatureQueryValidationTests
             query with { Operation = FeatureOperation.Identify, Location = new(23.5, 42.5, 100) }
         })
         {
-            Assert.False(FeatureCursor.Matches(changed with { Cursor = cursor }));
+            Assert.False(new FeatureCursorRule().IsSatisfiedBy(changed with { Cursor = cursor }));
         }
         var resumed = FeatureQueryReader.Read(Input("?bbox=23,42,24,43&limit=1&name=literal&cursor=" + cursor));
         Assert.Empty(resumed.Failures);
@@ -134,7 +134,9 @@ public sealed class FeatureQueryValidationTests
 
     private static FeatureQueryInput Input(string query, FeatureOperation operation = FeatureOperation.List, string? featureId = null) => new()
     {
-        LayerId = "reference-points", Operation = operation, FeatureId = featureId,
+        LayerId = "reference-points",
+        Operation = operation,
+        FeatureId = featureId,
         Parameters = new QueryCollection(QueryHelpers.ParseQuery(query))
     };
 }
