@@ -1,10 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
+using GeoGateway.Api.Tests.Health.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Microsoft.Extensions.Options;
 using OpenGeoForge.Contracts.Health;
 using Xunit;
 
@@ -33,16 +33,12 @@ public sealed class HealthEndpointTests
     [Fact]
     public async Task Startup_reports_all_failed_service_name_rules()
     {
-        await using var application = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
-            builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
-                new Dictionary<string, string?> { ["Gateway:ServiceName"] = new string(' ', 65) })));
+        var failure = await GatewayStartupProbe.RunInvalidAsync(new string(' ', 65), CancellationToken.None);
 
-        var exception = Assert.Throws<OptionsValidationException>(() => application.CreateClient());
-
-        Assert.Equal(
-            ["Gateway:ServiceName is required and cannot be whitespace.",
-             "Gateway:ServiceName must contain at most 64 characters."],
-            exception.Failures);
+        Assert.NotEqual(0, failure.ExitCode);
+        Assert.Contains("Microsoft.Extensions.Options.OptionsValidationException", failure.Diagnostics);
+        Assert.Contains("Gateway:ServiceName is required and cannot be whitespace.", failure.Diagnostics);
+        Assert.Contains("Gateway:ServiceName must contain at most 64 characters.", failure.Diagnostics);
     }
 
     [Theory]
@@ -91,15 +87,15 @@ public sealed class HealthEndpointTests
     }
 
     [Theory]
-    [InlineData("")]
-    [InlineData("   ")]
-    [InlineData("this-name-is-deliberately-longer-than-the-sixty-four-character-service-name-limit")]
-    public async Task Invalid_configuration_prevents_gateway_startup(string serviceName)
+    [InlineData("", "Gateway:ServiceName is required and cannot be whitespace.")]
+    [InlineData("   ", "Gateway:ServiceName is required and cannot be whitespace.")]
+    [InlineData("this-name-is-deliberately-longer-than-the-sixty-four-character-service-name-limit", "Gateway:ServiceName must contain at most 64 characters.")]
+    public async Task Invalid_configuration_prevents_gateway_startup(string serviceName, string expectedFailure)
     {
-        await using var application = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
-            builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
-                new Dictionary<string, string?> { ["Gateway:ServiceName"] = serviceName })));
+        var failure = await GatewayStartupProbe.RunInvalidAsync(serviceName, CancellationToken.None);
 
-        Assert.Throws<OptionsValidationException>(() => application.CreateClient());
+        Assert.NotEqual(0, failure.ExitCode);
+        Assert.Contains("Microsoft.Extensions.Options.OptionsValidationException", failure.Diagnostics);
+        Assert.Contains(expectedFailure, failure.Diagnostics);
     }
 }
