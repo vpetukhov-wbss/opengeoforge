@@ -1,7 +1,7 @@
 using GeoGateway.Api.Configuration;
 using GeoGateway.Api.Configuration.Rules;
-using GeoGateway.Api.Features.Health;
 using GeoGateway.Api.Features.Catalog;
+using GeoGateway.Api.Features.Health;
 using GeoGateway.Api.Infrastructure.Http;
 using GeoGateway.Api.Validation;
 using Microsoft.Extensions.Options;

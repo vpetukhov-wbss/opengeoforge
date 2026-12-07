@@ -1,6 +1,6 @@
-using GeoGateway.Api.Features.Catalog.Errors;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
+using GeoGateway.Api.Features.Catalog.Errors;
 using GeoGateway.Api.Features.Catalog.Rules;
 using GeoGateway.Api.Validation;
 using Microsoft.AspNetCore.Http.HttpResults;
