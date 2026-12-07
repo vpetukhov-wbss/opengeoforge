@@ -14,6 +14,8 @@ python3 scripts/ci/verify-geoserver.py
 python3 scripts/ci/verify-geowebcache.py
 compose=(docker compose --file compose.yaml --file compose.ci.yaml)
 "${compose[@]}" config --quiet
+# Compose file-backed secrets preserve host permissions. The parent stays 0700; only this ephemeral query secret is readable by the non-root container.
+chmod 0444 .local/development/secrets/query_reader_password
 "${compose[@]}" build gateway
 "${compose[@]}" up --detach --wait --wait-timeout 300
 
@@ -32,4 +34,5 @@ test "$srid" = 4326
 
 # Use the existing Alpine container as the HTTP client: no host ports or Docker socket.
 python3 scripts/ci/verify-gateway.py
+python3 scripts/ci/verify-feature-queries.py
 echo 'CI private deployment: PostGIS spatial query and non-root Gateway HTTP contracts passed.'

@@ -151,6 +151,7 @@ only; production TLS and private infrastructure are separate delivery tasks.
 ### Source layout
 
 - `src/GeoGateway.Api/Features/<Feature>/`: feature-specific endpoints and behavior.
+- `src/GeoGateway.Api/Features/FeatureQueries/`: bounded PostGIS GeoJSON list/detail and identify, named rules, configuration and query execution.
 - `src/GeoGateway.Api/Features/Catalog/`: Catalog endpoints, filters, errors, rules and publication registry.
 - `src/GeoGateway.Api/Configuration/`: validated runtime configuration.
 - `src/OpenGeoForge.Contracts/`: deliberately small public transport contracts.
@@ -163,6 +164,8 @@ A Worker project and additional layers will be introduced only when implemented 
 require them. Catalogue rollback is a code revert; the existing database has its own
 documented migration/recovery procedure. See the [catalogue contract](docs/api/layer-catalogue.md)
 for the separate generated-client command and its Node 24 prerequisite.
+The [feature-query contract](docs/api/feature-queries.md) describes opt-in PostGIS reads,
+source publication, limits and real private-stack acceptance.
 
 ## Documentation
 

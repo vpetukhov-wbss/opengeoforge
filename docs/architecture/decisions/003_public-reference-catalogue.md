@@ -1,6 +1,6 @@
 # ADR 003: Explicit publication of reference-layer metadata
 
-Status: implementation decision for the #12 reference catalogue.
+Status: implementation decision for the #12 reference catalogue; [ADR 004](004_bounded-reference-queries.md) extends capabilities with opt-in synthetic feature queries.
 
 ## Decision
 

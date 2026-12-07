@@ -14,6 +14,7 @@ ACTORS = {
     "migrator": "migration_password",
     "app_writer": "app_writer_password",
     "render_reader": "render_reader_password",
+    "query_reader": "query_reader_password",
 }
 TABLES = ("reference_points", "reference_lines", "reference_polygons")
 
@@ -56,6 +57,7 @@ def verify_migrations() -> None:
     migrate("--target", "1")
     if query_as("app_writer", "SELECT count(*) FROM features.reference_points") != "0":
         raise RuntimeError("Schema-only migration unexpectedly seeded data.")
+    migrate("--target", "2")
     migrate()
     snapshot_sql = " UNION ALL ".join(
         f"SELECT id::text || name || source_id || version::text || public.ST_AsEWKT(geom) AS value FROM features.{table}"
@@ -77,7 +79,7 @@ def verify_migrations() -> None:
         path.write_bytes(original)
 
     # Prove pending DDL and its history row roll back together on a migration error.
-    pending = ROOT / "database/migrations/003_ci_failure_proof.sql"
+    pending = ROOT / "database/migrations/004_ci_failure_proof.sql"
     if pending.exists():
         raise RuntimeError("Refusing to overwrite an existing migration failure fixture.")
     try:
@@ -86,21 +88,21 @@ def verify_migrations() -> None:
         migrate(expected_error="division by zero")
     finally:
         pending.unlink(missing_ok=True)
-    if query_as("migrator", "SELECT to_regclass('features.ci_rollback_marker') IS NULL AND (SELECT count(*) = 2 FROM migrations.history)") != "t":
+    if query_as("migrator", "SELECT to_regclass('features.ci_rollback_marker') IS NULL AND (SELECT count(*) = 3 FROM migrations.history)") != "t":
         raise RuntimeError("Failed migration left DDL/history behind.")
-    print("Fresh schema, 001 -> 002 upgrade, concurrent rerun, checksum/downgrade rejection and atomic rollback passed.")
+    print("Fresh schema, 001 -> 002 -> 003 upgrade, concurrent rerun, checksum/downgrade rejection and atomic rollback passed.")
 
 
 def verify_roles() -> None:
     if query_as("migrator", """
-SELECT count(*) = 3 AND bool_and(NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole
+SELECT count(*) = 4 AND bool_and(NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole
     AND NOT rolreplication AND NOT rolbypassrls AND NOT rolinherit)
-FROM pg_roles WHERE rolname IN ('opengeoforge_migrator', 'opengeoforge_app_writer', 'opengeoforge_render_reader');
+FROM pg_roles WHERE rolname IN ('opengeoforge_migrator', 'opengeoforge_app_writer', 'opengeoforge_render_reader', 'opengeoforge_query_reader');
 """) != "t":
         raise RuntimeError("Unexpected database role attributes.")
     if query_as("migrator", """
 SELECT NOT EXISTS (SELECT FROM pg_auth_members m JOIN pg_roles r ON r.oid = m.member
-WHERE r.rolname IN ('opengeoforge_migrator', 'opengeoforge_app_writer', 'opengeoforge_render_reader'));
+WHERE r.rolname IN ('opengeoforge_migrator', 'opengeoforge_app_writer', 'opengeoforge_render_reader', 'opengeoforge_query_reader'));
 """) != "t":
         raise RuntimeError("Application roles unexpectedly inherit another role.")
     for table in TABLES:
@@ -134,15 +136,38 @@ WHERE r.rolname IN ('opengeoforge_migrator', 'opengeoforge_app_writer', 'opengeo
 BEGIN;
 CREATE TABLE features.ci_unpublished(id integer);
 CREATE VIEW rendering.ci_unpublished AS SELECT id FROM features.ci_unpublished;
+CREATE VIEW api_reference.ci_unpublished AS SELECT id FROM features.ci_unpublished;
 DO $$ BEGIN
     IF has_table_privilege('opengeoforge_render_reader', 'rendering.ci_unpublished', 'SELECT')
-        OR has_table_privilege('opengeoforge_app_writer', 'features.ci_unpublished', 'SELECT') THEN
+        OR has_table_privilege('opengeoforge_app_writer', 'features.ci_unpublished', 'SELECT')
+        OR has_table_privilege('opengeoforge_query_reader', 'features.ci_unpublished', 'SELECT')
+        OR has_table_privilege('opengeoforge_query_reader', 'api_reference.ci_unpublished', 'SELECT') THEN
         RAISE EXCEPTION 'Future table/view was automatically granted';
     END IF;
 END; $$;
 ROLLBACK;
 """)
-    print("Separate authenticated role connections, approved view reads and denied writes/DDL/escalation passed.")
+    for table in TABLES:
+        if query_as("query_reader", f"SELECT count(*) FROM api_reference.{table}") != "1":
+            raise RuntimeError("Approved public query view is not readable.")
+        if query_as("query_reader", f"SELECT NOT has_table_privilege(current_user, 'api_reference.{table}', 'INSERT,UPDATE,DELETE,TRUNCATE')") != "t":
+            raise RuntimeError("Public query login unexpectedly has write grants.")
+        for statement, state in (
+            (f"SELECT * FROM features.{table}", "42501"), (f"SELECT * FROM rendering.{table}", "42501"),
+            # Joined publication views are intrinsically non-updatable, before executor ACL checks.
+            (f"UPDATE api_reference.{table} SET name = 'denied'", "55000"),
+            (f"DELETE FROM api_reference.{table}", "55000"),
+            ("CREATE TEMP TABLE denied(id integer)", "42501"), ("SET ROLE opengeoforge_migrator", "42501"),
+            ("SELECT * FROM migrations.history", "42501"),
+        ):
+            # Prove ACL/view behavior independently of the additional read-only default.
+            query_as("query_reader", "BEGIN READ WRITE; " + statement + "; ROLLBACK;", state)
+    if query_as("query_reader", "SHOW default_transaction_read_only") != "on":
+        raise RuntimeError("Public query login is not read-only by default.")
+    if query_as("query_reader", "SHOW statement_timeout") != "2s":
+        raise RuntimeError("Public query login has no two-second statement budget.")
+    query_as("query_reader", "SELECT pg_sleep(3)", "57014")
+    print("Separate authenticated role connections, approved view reads, query read-only/time budgets and denied writes/DDL/escalation passed.")
 
 
 def verify_geometry() -> None:
@@ -164,6 +189,11 @@ ROLLBACK;
         ("reference_points", "public.ST_GeomFromEWKT('SRID=4326;POINT Z(23 42 5)')", "22023"),
         ("reference_points", "public.ST_GeomFromEWKT('SRID=4326;POINT M(23 42 5)')", "22023"),
         ("reference_points", "public.ST_GeomFromText('POINT EMPTY',4326)", "23514"),
+        ("reference_points", "public.ST_GeomFromText('MULTIPOINT((23 42))',4326)", "22023"),
+        ("reference_lines", "public.ST_GeomFromText('MULTILINESTRING((23 42,24 43))',4326)", "22023"),
+        ("reference_polygons", "public.ST_GeomFromText('MULTIPOLYGON(((23 42,24 42,24 43,23 42)))',4326)", "22023"),
+        ("reference_lines", "public.ST_GeomFromText('LINESTRING EMPTY',4326)", "23514"),
+        ("reference_polygons", "public.ST_GeomFromText('POLYGON EMPTY',4326)", "23514"),
         ("reference_points", "public.ST_GeomFromText('POINT(181 42)',4326)", "23514"),
         ("reference_points", "public.ST_GeomFromText('POINT(NaN 42)',4326)", "23514"),
         ("reference_points", "NULL", "23502"),

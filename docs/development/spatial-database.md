@@ -3,7 +3,7 @@
 This increment implements #9 for the private **development/CI** Compose stack. It creates
 three native spatial tables, approved rendering views and a tiny synthetic fixture. It
 can be published using the [GeoServer reference procedure](geoserver-reference.md) from #10.
-It does not connect the Gateway to PostGIS (#12–#16) or expose public edits (#21).
+The [#13 feature-query slice](../api/feature-queries.md) connects an explicitly configured Gateway through separate publication views. Public edits remain #21.
 Authenticated application edit slices must still enforce
 expected version, domain validation, audit and cache invalidation before production use.
 
@@ -18,7 +18,7 @@ bash scripts/db/bootstrap.sh
 python3 scripts/db/migrate.py
 ```
 
-`init.py` adds the three missing role secrets without changing any existing password.
+`init.py` adds missing role secrets without changing any existing password.
 Recreating the PostgreSQL container mounts these additional files and retains its volume.
 `bootstrap.sh` provisions dedicated roles/schemas with the existing bootstrap administrator;
 it is an explicit step, not an `initdb` hook that silently fails to run on existing volumes.
@@ -34,26 +34,28 @@ delete volumes. Do not reuse this development bootstrap against a production clu
 | Login / secret file | Allowed | Denied |
 | --- | --- | --- |
 | `opengeoforge_bootstrap` / `postgres_password` | Initial extension, role and schema administration | Never used by app/render processes or normal migrations |
-| `opengeoforge_migrator` / `migration_password` | Owns `migrations`, `features`, `rendering`; DDL and migrations within these schemas | Superuser, create roles/databases, replication, bypass RLS, `CREATE` in `public` |
+| `opengeoforge_migrator` / `migration_password` | Owns `migrations`, `features`, `rendering`, `api_reference`; DDL and migrations within these schemas | Superuser, create roles/databases, replication, bypass RLS, `CREATE` in `public` |
 | `opengeoforge_app_writer` / `app_writer_password` | Select reference features/provenance; insert feature input columns, update name/geometry, delete features | DDL, provenance mutation, version assignment, migration history, privilege escalation |
 | `opengeoforge_render_reader` / `render_reader_password` | Select exactly the three `rendering.reference_*` views and PostGIS public metadata | Base feature tables, migration history, all writes including updatable views, DDL, temporary tables, escalation |
+| `opengeoforge_query_reader` / `query_reader_password` | Select exactly the three synthetic-source `api_reference.reference_*` views; read-only default, 2-second statements and 500-ms locks | Base/render tables, writes, DDL/temp, history and escalation |
 
-The three new logins are non-superusers with no inherited memberships. `PUBLIC` loses
+The four non-bootstrap logins are non-superusers with no inherited memberships. `PUBLIC` loses
 database connect/temp privileges and `public` schema creation. Application/render accounts
 receive explicit connect and schema usage only. Table, view and function grants are explicit;
 future layers do not become visible automatically. Views use their owner's base-table read
 privileges; no `SECURITY DEFINER` function or arbitrary SQL endpoint is introduced.
 
-Only PostgreSQL mounts the three new role secrets. Gateway/GeoServer receive no new
-credentials in this increment. #10 must configure GeoServer to use the render login over
-the private network. File-backed secrets are development mounts, not a production vault.
+PostgreSQL mounts role secrets. The #10 provisioner supplies only the render credential to
+GeoServer; the #13 disposable Gateway mounts only its dedicated query credential.
+All traffic uses the private network. File-backed secrets are development mounts, not a production vault.
 The roles apply to this database; PostgreSQL system catalogs remain subject to normal
 PostgreSQL visibility. This model is not tenant/row-level isolation.
 
 ## Migration contract
 
 `database/migrations/001_reference_schema.sql` creates the schema objects/grants.
-`002_reference_fixture.sql` adds the licensed fixture once. `scripts/db/migrate.py` uses
+`002_reference_fixture.sql` adds the licensed fixture once. `003_public_reference_queries.sql`
+adds source-filtered public query views and explicit read grants. `scripts/db/migrate.py` uses
 the migration login via authenticated loopback TCP, with `psql -X` and `ON_ERROR_STOP`.
 It needs Python 3.10+ and Docker Compose; PostgreSQL's own client runs inside its pinned image.
 
@@ -65,7 +67,7 @@ instead of changing an applied file. Git attributes keep SQL line endings at LF 
 are stable across operating systems. Files contain SQL without transaction control; the
 runner owns the transaction. Git/PR review is the trust boundary for executable migrations.
 
-The documented incremental path is schema `001` to fixture `002`:
+The incremental path is schema `001`, fixture `002`, then query publication `003`:
 
 ```bash
 python3 scripts/db/migrate.py --target 1
@@ -111,7 +113,7 @@ The existing **Development stack / `verify-stack`** job now runs
 `opengeoforge-ci-*` project **and a fresh migration history**; it never resets an existing
 schema. CI checks:
 
-- fresh schema, `001` → `002`, parallel reruns and preserved feature/version snapshots;
+- fresh schema, `001` → `002` → `003`, parallel reruns and preserved feature/version snapshots;
 - checksum/downgrade rejection and transactional rollback after deliberately failed DDL;
 - actual password-authenticated role connections, allowed DML/reads and denied writes,
   internal reads, DDL, temp tables and role escalation;

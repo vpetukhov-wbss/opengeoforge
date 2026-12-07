@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
-using GeoGateway.Api.Tests.Health.Infrastructure;
+using GeoGateway.Api.Tests.Infrastructure.Startup;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,7 +33,7 @@ public sealed class HealthEndpointTests
     [Fact]
     public async Task Startup_reports_all_failed_service_name_rules()
     {
-        var failure = await GatewayStartupProbe.RunInvalidAsync(new string(' ', 65), CancellationToken.None);
+        var failure = await GatewayStartupProbe.RunInvalidAsync(new StartupProbeRequest { ServiceName = new string(' ', 65) }, CancellationToken.None);
 
         Assert.NotEqual(0, failure.ExitCode);
         Assert.Contains("Microsoft.Extensions.Options.OptionsValidationException", failure.Diagnostics);
@@ -92,7 +92,7 @@ public sealed class HealthEndpointTests
     [InlineData("this-name-is-deliberately-longer-than-the-sixty-four-character-service-name-limit", "Gateway:ServiceName must contain at most 64 characters.")]
     public async Task Invalid_configuration_prevents_gateway_startup(string serviceName, string expectedFailure)
     {
-        var failure = await GatewayStartupProbe.RunInvalidAsync(serviceName, CancellationToken.None);
+        var failure = await GatewayStartupProbe.RunInvalidAsync(new StartupProbeRequest { ServiceName = serviceName }, CancellationToken.None);
 
         Assert.NotEqual(0, failure.ExitCode);
         Assert.Contains("Microsoft.Extensions.Options.OptionsValidationException", failure.Diagnostics);

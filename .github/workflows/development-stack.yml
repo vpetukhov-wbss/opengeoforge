@@ -58,6 +58,14 @@ jobs:
             artifacts/geowebcache/tile-cache-evidence.json
           if-no-files-found: warn
           retention-days: 7
+      - name: Preserve bounded feature query evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: feature-query-evidence
+          path: artifacts/feature-queries/evidence.json
+          if-no-files-found: warn
+          retention-days: 7
       - name: Show health state on failure
         if: failure()
         run: |

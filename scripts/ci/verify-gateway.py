@@ -58,13 +58,14 @@ def verify_catalogue(compose: list[str]) -> None:
                 raise SystemExit(f"Public {field} disagrees with actual PostGIS fixture for {layer_id}.")
         if layer["attribution"] != {"license": stored["license"], "source": stored["source"]}:
             raise SystemExit(f"Public attribution disagrees with the stored source for {layer_id}.")
-        if layer["permissions"] != {"discover": True, "query": False, "render": False, "edit": False}:
+        if layer["permissions"] != {"discover": True, "query": True, "render": False, "edit": False}:
             raise SystemExit(f"Unexpected public permissions for {layer_id}.")
-        if any(layer["delivery"].values()):
-            raise SystemExit(f"Unimplemented public delivery advertised for {layer_id}.")
+        if layer["delivery"] != {"geoJson": True, "wms": False, "wmts": False, "mvt": False}:
+            raise SystemExit(f"Unexpected public delivery advertised for {layer_id}.")
     document = private_json(compose, "/openapi/v1.json")
     if document["info"]["version"] != "v1" or set(document["paths"]) != {
-        "/api/v1/layers", "/api/v1/layers/{layerId}"
+        "/api/v1/layers", "/api/v1/layers/{layerId}",
+        "/api/v1/features/{layerId}", "/api/v1/features/{layerId}/{featureId}", "/api/v1/identify/{layerId}"
     }:
         raise SystemExit("The real Gateway did not publish the bounded v1 OpenAPI contract.")
     print("Private catalogue contracts passed: public IDs, details, CRS, actual PostGIS bounds/geometry/provenance and versioned OpenAPI; no frontend.")
