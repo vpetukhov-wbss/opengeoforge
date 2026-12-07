@@ -29,6 +29,15 @@ public sealed class OpenApiContractTests(WebApplicationFactory<Program> applicat
         Assert.Equal("v1", root.GetProperty("info").GetProperty("version").GetString());
         Assert.Equal("/", root.GetProperty("servers")[0].GetProperty("url").GetString());
         var paths = root.GetProperty("paths");
+        Assert.False(root.TryGetProperty("security", out _)); // Deliberate anonymous reference host.
+        Assert.Equal("bearer", root.GetProperty("components").GetProperty("securitySchemes").GetProperty("Bearer").GetProperty("scheme").GetString());
+        foreach (var path in paths.EnumerateObject())
+        {
+            foreach (var status in new[] { "401", "403", "429", "504" })
+            {
+                Assert.Contains("application/problem+json", path.Value.GetProperty("get").GetProperty("responses").GetProperty(status).GetRawText());
+            }
+        }
         Assert.Equal(["/api/v1/features/{layerId}", "/api/v1/features/{layerId}/{featureId}", "/api/v1/identify/{layerId}", "/api/v1/layers", "/api/v1/layers/{layerId}"], paths.EnumerateObject().Select(path => path.Name).Order());
         var list = paths.GetProperty("/api/v1/layers").GetProperty("get");
         var detail = paths.GetProperty("/api/v1/layers/{layerId}").GetProperty("get");

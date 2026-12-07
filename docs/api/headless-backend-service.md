@@ -22,8 +22,8 @@ product backend -> OpenGeoForge private APIs/maps
 
 The backend contract remains independent of the reference React/Expo client.
 
-The implemented [v1 reference-layer catalogue](layer-catalogue.md) publishes anonymous
-synthetic metadata and `/openapi/v1.json`. The [bounded feature-query contract](feature-queries.md)
+The implemented [v1 reference-layer catalogue](layer-catalogue.md) publishes curated
+synthetic metadata with [configured caller/layer access](access-control.md) and `/openapi/v1.json`. The [bounded feature-query contract](feature-queries.md)
 implements list/detail and per-layer identify for the approved reference layers. Other API
 families below are proposed roadmap surfaces, not implemented routes.
 
@@ -82,11 +82,12 @@ GeoServer REST/admin endpoints are never included in public OpenAPI.
 
 ## Authentication
 
-Support OIDC/OAuth2/JWT for user/app access where appropriate.
+The implemented [access-control contract](access-control.md) validates OIDC/JWKS-backed
+RS256 JWTs for user and client-credentials clients. Scopes, exact layer grants and an optional
+signed deployment tenant are enforced by the same API/map policy. The default anonymous
+profile is limited to the approved synthetic reference layers.
 
-Server-to-server clients get separately scoped credentials.
-
-API keys, if supported, require:
+API keys are not implemented. Any future API-key support requires:
 - scopes;
 - rotation;
 - hashing/storage policy;

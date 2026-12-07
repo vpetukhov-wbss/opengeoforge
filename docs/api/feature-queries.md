@@ -2,7 +2,9 @@
 
 Issue #13 adds real PostGIS-backed reads under `Features/FeatureQueries` with matching
 Contracts and test folders. Only the three explicitly published synthetic CC0 layers are
-eligible. This is anonymous reference data, not a private/tenant data authorization model.
+eligible. The default profile is anonymous reference data; [access control](access-control.md)
+adds signed user/service identity, operation scopes, exact layer grants and an optional
+deployment tenant. The reference schema is not a private multi-tenant store.
 See [ADR 004](../architecture/decisions/004_bounded-reference-queries.md).
 
 | Method/path | Result | Parameters |
@@ -13,7 +15,8 @@ See [ADR 004](../architecture/decisions/004_bounded-reference-queries.md).
 
 Success uses `application/geo+json`. Every response uses `Cache-Control: no-store`; errors
 use correlated `application/problem+json`. There are no writes, ETags, conditional reads,
-CQL/ECQL, SQL expressions, client-selected fields/CRS or cross-origin permissions.
+CQL/ECQL, SQL expressions or client-selected fields/CRS. Cross-origin access requires
+explicit configured origins and never supplies an authorization grant.
 
 ## Query contract and limits
 
@@ -104,11 +107,12 @@ Npgsql is pinned to 10.0.4, matching the .NET 10 dependency line; 11.0.0 would i
 Microsoft.Extensions 11 dependencies. [Package metadata](https://www.nuget.org/packages/Npgsql/10.0.4)
 and [driver guidance](https://www.npgsql.org/doc/basic-usage.html) were reviewed on 2026-12-07.
 
-When enabled, catalog `permissions.query` and `delivery.geoJson` become true. They describe
+When enabled, catalog `delivery.geoJson` becomes true; `permissions.query` also requires
+the caller's query scope and layer grant in secured mode. They describe
 configured publication, not a live availability guarantee. Render/edit flags remain false.
 Existing health endpoints still report the startup gate; they do not prove DB readiness.
 The CI overlay explicitly opts in on the private network, exposes no host ports, and mounts
-only the query secret into the non-root API. Its 0700 host secret directory protects a
+the query secret and public authentication JWKS into the non-root API. Its 0700 host secret directory protects a
 0444 file-backed query secret needed by the container UID; production must provision
 readable mounts with its own secret manager/ownership policy.
 
@@ -125,7 +129,10 @@ readable mounts with its own secret manager/ownership policy.
 | Unexpected failure | Safe generic 500 |
 
 No dependency error, SQL, connection string, host or secret is included in public errors.
-AuthN/AuthZ, per-principal rate limits and admission policy remain #14 before private data.
+[Access control](access-control.md) applies before queries: 401 for missing/invalid identity,
+403 for insufficient scope/layer/tenant, 429 for rate/concurrency exhaustion and
+`request-timeout` 504 for observed endpoint deadlines. Private storage isolation still
+requires a separate implementation before private data is published.
 Source-filter security barriers may restrict predicate pushdown; this CI does not claim a
 public-query index plan or production load SLO. SQL deadlines bound work; representative
 capacity testing remains #34.

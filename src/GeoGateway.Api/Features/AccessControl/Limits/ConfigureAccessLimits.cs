@@ -1,0 +1,71 @@
+using System.Globalization;
+using System.Threading.RateLimiting;
+using GeoGateway.Api.Features.AccessControl.Authorization;
+using GeoGateway.Api.Features.AccessControl.Configuration;
+using GeoGateway.Api.Features.AccessControl.Http;
+using Microsoft.AspNetCore.Http.Timeouts;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
+
+namespace GeoGateway.Api.Features.AccessControl.Limits;
+
+internal sealed class ConfigureAccessLimits(IOptions<AccessLimitsOptions> configuration)
+    : IConfigureOptions<RateLimiterOptions>, IConfigureOptions<RequestTimeoutOptions>
+{
+    internal const string TimeoutPolicy = "ApplicationRequest";
+
+    public void Configure(RateLimiterOptions options)
+    {
+        var limits = configuration.Value;
+        options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+        options.GlobalLimiter = PartitionedRateLimiter.CreateChained(
+            PartitionedRateLimiter.Create<HttpContext, string>(context => IsApplication(context)
+                ? RateLimitPartition.GetTokenBucketLimiter("application", _ => Bucket(limits.GlobalRequestsPerMinute))
+                : RateLimitPartition.GetNoLimiter("public")),
+            PartitionedRateLimiter.Create<HttpContext, CallerPartition>(context => IsApplication(context)
+                ? RateLimitPartition.GetTokenBucketLimiter(Caller(context), _ => Bucket(limits.RequestsPerMinute))
+                : RateLimitPartition.GetNoLimiter(default(CallerPartition))),
+            PartitionedRateLimiter.Create<HttpContext, string>(context => IsApplication(context)
+                ? RateLimitPartition.GetConcurrencyLimiter("application", _ => Concurrent(limits.ConcurrentRequests))
+                : RateLimitPartition.GetNoLimiter("public")),
+            PartitionedRateLimiter.Create<HttpContext, string>(context => IsExpensive(context)
+                ? RateLimitPartition.GetConcurrencyLimiter("queries", _ => Concurrent(limits.ConcurrentQueries))
+                : RateLimitPartition.GetNoLimiter("metadata")),
+            PartitionedRateLimiter.Create<HttpContext, CallerPartition>(context => IsExpensive(context)
+                ? RateLimitPartition.GetConcurrencyLimiter(Caller(context), _ => Concurrent(limits.ConcurrentQueriesPerCaller))
+                : RateLimitPartition.GetNoLimiter(default(CallerPartition))));
+        options.OnRejected = async (rejection, _) =>
+        {
+            var retry = rejection.Lease.TryGetMetadata(MetadataName.RetryAfter, out var duration)
+                ? Math.Max(1, (int)Math.Ceiling(duration.TotalSeconds)) : 1;
+            rejection.HttpContext.Response.Headers.RetryAfter = retry.ToString(CultureInfo.InvariantCulture);
+            await AccessProblems.Create(rejection.HttpContext, StatusCodes.Status429TooManyRequests, "request-budget-exceeded")
+                .ExecuteAsync(rejection.HttpContext);
+        };
+    }
+
+    public void Configure(RequestTimeoutOptions options) => options.AddPolicy(TimeoutPolicy, new RequestTimeoutPolicy
+    {
+        Timeout = TimeSpan.FromSeconds(configuration.Value.RequestTimeoutSeconds),
+        TimeoutStatusCode = StatusCodes.Status504GatewayTimeout,
+        WriteTimeoutResponse = context => AccessProblems.Create(context, StatusCodes.Status504GatewayTimeout, "request-timeout").ExecuteAsync(context)
+    });
+
+    private static TokenBucketRateLimiterOptions Bucket(int permits) => new()
+    {
+        TokenLimit = permits,
+        TokensPerPeriod = permits,
+        ReplenishmentPeriod = TimeSpan.FromMinutes(1),
+        AutoReplenishment = true,
+        QueueLimit = 0
+    };
+
+    private static ConcurrencyLimiterOptions Concurrent(int permits) => new() { PermitLimit = permits, QueueLimit = 0 };
+
+    private static bool IsApplication(HttpContext context) => context.Request.Path.StartsWithSegments("/api/v1") || context.Request.Path.StartsWithSegments("/maps");
+    private static bool IsExpensive(HttpContext context) => context.GetEndpoint()?.Metadata.GetMetadata<LayerAccessMetadata>()?.Operation is LayerOperation.Query or LayerOperation.Render or LayerOperation.Edit;
+
+    private static CallerPartition Caller(HttpContext context) => context.User.Identity?.IsAuthenticated == true
+        ? new(context.User.FindFirst("tenant_id")?.Value ?? "", context.User.FindFirst("sub")!.Value)
+        : new("anonymous", context.Connection.RemoteIpAddress?.ToString() ?? "unknown");
+}

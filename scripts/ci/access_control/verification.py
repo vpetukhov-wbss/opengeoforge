@@ -1,0 +1,44 @@
+"""Exercise real signed user/service claims against the actual private Gateway/PostGIS."""
+
+import json
+from concurrent.futures import ThreadPoolExecutor
+from .http_probe import request
+
+
+def verify(compose: list[str]) -> dict:
+    paths = ["/api/v1/layers", "/api/v1/layers/reference-points",
+             "/api/v1/features/reference-points?bbox=23.31,42.69,23.33,42.71",
+             "/api/v1/features/reference-points/00000000-0000-4000-8000-000000000001",
+             "/api/v1/identify/reference-points?bbox=23.31,42.69,23.33,42.71&longitude=23.3219&latitude=42.6977&radiusMeters=1"]
+    evidence = {"userAndService": [], "negativeCases": []}
+    for token in ("user", "service"):
+        for path in paths:
+            status, _, body = request(compose, path, token)
+            assert status == 200 and json.loads(body)
+        evidence["userAndService"].append(token)
+    for token, expected in ((None, 401), ("wrong-audience", 401), ("expired", 401),
+                            ("wrong-tenant", 403), ("no-layer", 403)):
+        for path in paths[1:] if token == "no-layer" else paths if token is None else paths[:2]:
+            status, headers, body = request(compose, path, token)
+            assert status == expected and headers["cache-control"].strip() == "no-store"
+            assert headers["content-type"].strip().startswith("application/problem+json")
+            problem = json.loads(body)
+            assert problem["status"] == expected and problem.get("traceId") and not problem.get("detail")
+            if expected == 401:
+                assert headers["www-authenticate"].strip() == "Bearer"
+            for forbidden in ("IDX", "ci-tenant", "another-tenant", "opengeoforge-ci.invalid", "postgres"):
+                assert forbidden not in body
+        evidence["negativeCases"].append({"case": token or "missing", "status": expected})
+    for path in paths[2:]:
+        status, _, _ = request(compose, path, "no-query-scope")
+        assert status == 403
+    # This caller has its own budget. CI sets 120/min; 121 requests must exhaust it.
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        statuses = list(pool.map(lambda _: request(compose, "/api/v1/layers/reference-points", "limited")[0], range(120)))
+    assert statuses == [200] * 120
+    status, headers, body = request(compose, "/api/v1/layers/reference-points", "limited")
+    assert status == 429 and int(headers["retry-after"]) >= 1
+    assert json.loads(body)["type"] == "urn:opengeoforge:problem:request-budget-exceeded"
+    evidence["rateLimit"] = {"allowed": 120, "exhaustedStatus": status, "retryAfterPresent": True}
+    print("Real JWT user/service, 401/403, tenant/layer/scope isolation and 429 contracts passed.")
+    return evidence

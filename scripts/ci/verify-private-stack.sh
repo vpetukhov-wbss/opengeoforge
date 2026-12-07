@@ -32,7 +32,7 @@ srid=$("${compose[@]}" exec -T postgres sh -ec '
 ')
 test "$srid" = 4326
 
-# Use the existing Alpine container as the HTTP client: no host ports or Docker socket.
+# Use existing private containers as HTTP clients: no host ports or Docker socket.
 python3 scripts/ci/verify-gateway.py
 python3 scripts/ci/verify-feature-queries.py
 echo 'CI private deployment: PostGIS spatial query and non-root Gateway HTTP contracts passed.'

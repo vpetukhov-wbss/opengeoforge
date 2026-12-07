@@ -1,5 +1,8 @@
 # ADR 004: Bounded public reference queries over PostGIS
 
+Subsequent decision: [ADR 005](005_layer-access-control.md) adds the shared caller/layer policy
+and request admission; the original publication/storage boundaries below remain in force.
+
 Status: implementation decision for #13; extends ADR 003 for synthetic feature reads.
 
 ## Problem and decision

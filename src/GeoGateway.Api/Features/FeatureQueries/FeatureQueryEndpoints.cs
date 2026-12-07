@@ -22,7 +22,7 @@ internal static class FeatureQueryEndpoints
 
     internal static void MapFeatureQueries(this IEndpointRouteBuilder endpoints)
     {
-        var group = endpoints.MapGroup("/api/v1").WithGroupName("v1").WithTags("Feature queries").AllowAnonymous()
+        var group = endpoints.MapGroup("/api/v1").WithGroupName("v1").WithTags("Feature queries")
             .ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity).ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .ProducesProblem(StatusCodes.Status504GatewayTimeout).ProducesProblem(StatusCodes.Status500InternalServerError);

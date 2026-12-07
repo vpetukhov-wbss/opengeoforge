@@ -1,6 +1,6 @@
 # Public reference-layer catalogue (v1)
 
-This is the implemented #12 metadata contract. The Gateway runs without the reference
+This is the implemented #12 metadata contract, extended by [#14 access control](access-control.md). The Gateway runs without the reference
 web/Expo application. See [ADR 003](../architecture/decisions/003_public-reference-catalogue.md)
 for publication policy and the limits of the curated registry.
 
@@ -12,8 +12,8 @@ and generated client contract.
 
 | Method/path | Success | Errors | Access |
 | --- | --- | --- | --- |
-| `GET /api/v1/layers` | `LayerListResponse` with exactly three layers in stable order | 400, 500 | Anonymous CC0 metadata |
-| `GET /api/v1/layers/{layerId}` | `LayerMetadata`, identical to its list entry | 400, 404, 500 | Anonymous CC0 metadata |
+| `GET /api/v1/layers` | `LayerListResponse`, granted layers in stable order | 400, 401, 403, 429, 500, 504 | Discovery scope and exact grants in secured mode; three CC0 layers in anonymous mode |
+| `GET /api/v1/layers/{layerId}` | `LayerMetadata`, identical to its list entry | 400, 401, 403, 404, 429, 500, 504 | Discovery scope and exact layer grant in secured mode |
 | `GET /openapi/v1.json` | Runtime-generated OpenAPI 3.1, API version `v1` | 500; unknown document names return 404 | Anonymous public contract |
 
 Success is `application/json`; errors are `application/problem+json`. Responses use
@@ -50,18 +50,19 @@ of the response.
 `permissions` is `{ "discover": true, "query": false, "render": false, "edit": false }`.
 `delivery` is `{ "geoJson": false, "wms": false, "wmts": false, "mvt": false }`.
 These are the default flags when feature queries are disabled. The [bounded feature/identify
-slice](feature-queries.md) sets `query` and `geoJson` to true only with explicit
-`FeatureQueries:Enabled` configuration. They describe configured publication, not live
-availability. Private GeoServer/GeoWebCache does not enable public map delivery; caller/layer
-authorization and public map routes remain subsequent roadmap work.
-Never add restricted metadata to this anonymous registry. No CORS origins are enabled;
-same-origin browsers and server-to-server clients can consume it.
+slice](feature-queries.md) enables GeoJSON publication with explicit `FeatureQueries:Enabled`
+configuration. Effective `permissions.query` also requires the caller's query scope and layer
+grant in secured mode. These flags describe configuration/access, not live availability.
+Private GeoServer/GeoWebCache does not enable public map delivery. Never add restricted
+metadata to the anonymous reference profile. See [access control](access-control.md) for
+caller filtering, deployment tenants, explicit CORS origins and bounded admission.
 
 ## Validation and errors
 
 `LayerIdLengthRule`, `LayerIdFormatRule` and `NoCatalogQueryRule` use the shared
 `IValidationRule<T>` / `ValidatingRule<T>` composition. The ID validator reports all failed
-rules in registration order. A valid but absent/unpublished ID receives the same safe 404.
+rules in registration order. After access checks, a valid but absent/unpublished ID receives the same safe 404.
+In secured mode a missing exact layer grant returns 403 before ID lookup/validation.
 Error `instance` contains the path only; query values and dependency exception details
 are omitted. Errors include a `traceId` for diagnostics.
 

@@ -9,6 +9,7 @@ import subprocess
 import time
 from urllib.parse import urlencode
 from uuid import UUID
+from access_control.http_probe import request
 
 ROOT = Path(__file__).resolve().parents[2]
 COMPOSE = ["docker", "compose", "--file", "compose.yaml", "--file", "compose.ci.yaml"]
@@ -30,17 +31,7 @@ def sql(statement: str) -> str:
 
 
 def get(path: str, expected: int = 200) -> dict:
-    # Reuse the stack's real curl client: bounded HTTP framing, including 4xx bodies.
-    raw = subprocess.run(COMPOSE + ["exec", "-T", "geoserver", "curl", "--disable", "--silent", "--show-error",
-                                    "--max-time", "8", "--include", "--http1.0", "--header", "Accept: application/geo+json",
-                                    f"http://gateway:8080{path}"],
-                         cwd=ROOT, text=True, capture_output=True, timeout=12, check=True).stdout
-    header, separator, body = raw.partition("\n\n")
-    if not separator:
-        raise RuntimeError("Private HTTP response has no header/body boundary.")
-    lines = header.splitlines()
-    status = int(lines[0].split()[1])
-    headers = dict(line.lower().split(":", 1) for line in lines[1:] if ":" in line)
+    status, headers, body = request(COMPOSE, path)
     if status != expected:
         raise RuntimeError(f"Expected HTTP {expected}, received {status} for {path}: {body[:1000]}")
     if headers.get("cache-control", "").strip() != "no-store":
@@ -172,7 +163,7 @@ def query_fixture_contracts() -> dict:
     remaining = get(list_path("reference-lines", bbox=FIXTURE_BBOX, name="CI query vertices", limit=2, cursor=page["nextCursor"]))
     assert len(remaining["features"]) == 1 and remaining["nextCursor"] is None
     # Bounded parallel reads exercise the same singleton pool without shared request state.
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=2) as pool:
         pages = list(pool.map(lambda _: get(list_path("reference-points", bbox=BBOX)), range(4)))
     assert all(len(page["features"]) == 1 for page in pages)
     print("Real PostGIS publication filtering, holes/winding, CRS transform, 100+1 keyset pages, exact 10000 vertex boundary and parallel reads passed.")
