@@ -4,6 +4,12 @@ This is the implemented #12 metadata contract. The Gateway runs without the refe
 web/Expo application. See [ADR 003](../architecture/decisions/003_public-reference-catalogue.md)
 for publication policy and the limits of the curated registry.
 
+Source ownership is `Features/Catalog/{Endpoints,Rules,Filters,Errors}` and
+`OpenGeoForge.Contracts/Catalog/{Models,Responses}`, with matching Catalog test folders.
+The immutable models use named required initialization; `LayerBounds` is a readonly record
+struct. This changes C# source namespaces/construction while preserving the HTTP payload
+and generated client contract.
+
 | Method/path | Success | Errors | Access |
 | --- | --- | --- | --- |
 | `GET /api/v1/layers` | `LayerListResponse` with exactly three layers in stable order | 400, 500 | Anonymous CC0 metadata |
@@ -51,7 +57,7 @@ same-origin browsers and server-to-server clients can consume it.
 
 ## Validation and errors
 
-`LayerIdLengthRule`, `LayerIdFormatRule` and `NoCatalogueQueryRule` use the shared
+`LayerIdLengthRule`, `LayerIdFormatRule` and `NoCatalogQueryRule` use the shared
 `IValidationRule<T>` / `ValidatingRule<T>` composition. The ID validator reports all failed
 rules in registration order. A valid but absent/unpublished ID receives the same safe 404.
 Error `instance` contains the path only; query values and dependency exception details

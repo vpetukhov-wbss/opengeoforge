@@ -3,8 +3,16 @@
 Before changing this repository, read and apply:
 
 1. [Shared engineering guide](docs/engineering/assistant-guide.md).
-2. [GIS and frontend architecture rules](CLAUDE.md).
-3. The relevant standards/playbooks listed in those documents.
+2. [Required .NET/Codex read order and source rules](docs/engineering/dotnet/README.md).
+3. [GIS and frontend architecture rules](CLAUDE.md).
+4. The relevant standards/playbooks listed in those documents.
+
+For every C# edit, explicitly read the local upstream operating contract, C# rules and
+C# playbook linked in the .NET read order. Claude path-scoped rules are not assumed to
+auto-load in Codex. Apply the project's [design conventions](docs/engineering/dotnet/design-conventions.md):
+domain folders such as `Catalog`, one meaningful type per file, at most three primitive/scalar
+parameters per owned method/constructor, and cohesive immutable record parameter objects
+with named initialization when that limit would be exceeded. Preserve composed validation rules.
 
 The engineering guide adapts the applicable rules from
 [`vpetukhov-wbss/ai-engineering-setups`](https://github.com/vpetukhov-wbss/ai-engineering-setups).

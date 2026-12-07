@@ -3,7 +3,7 @@
 This is the delivery baseline for OpenGeoForge across Codex, GitHub Copilot and Claude.
 It adapts the applicable .NET/C#, testing, async and infrastructure rules from
 [AI Engineering Setups](https://github.com/vpetukhov-wbss/ai-engineering-setups/tree/f0031037cd96d37d1dbaea95e310be0438fe1443/setups/dotnet),
-reviewed on **2026-12-05**. The pinned source makes the adopted guidance reviewable;
+reviewed on **2026-12-07**. The pinned source makes the adopted guidance reviewable;
 future upstream updates must be inspected rather than applied blindly.
 
 ## Read order and project facts
@@ -14,6 +14,9 @@ future upstream updates must be inspected rather than applied blindly.
    relevant architecture/standards documents before designing changes.
 4. Select only the playbooks/role prompts relevant to the task from the
    [capability map](assistant-capability-map.md).
+5. For C# edits, follow the [.NET read order](dotnet/README.md). Read the local upstream
+   operating contract, path-scoped C# rules and C# playbook directly; do not rely only on
+   this summary or assume another assistant loaded Claude's rules.
 
 OpenGeoForge is a geospatial backend with a public .NET Gateway. PostGIS is authoritative;
 GeoServer/GeoWebCache/PostgreSQL/Redis are private. The reference frontend is optional.
@@ -50,6 +53,14 @@ toolkit's Angular, MAUI, Blazor and Ionic profiles do not change this product's 
 - Keep one meaningful model/type per file, use nullable analysis and consistent domain
   names, keep dependencies explicit, and check DI lifetimes. Separate public transport
   types from UI/domain types only when their semantics actually differ.
+- Keep each domain capability in its own folders and matching namespaces: Catalog endpoints,
+  filters, rules and errors belong under `Features/Catalog`; its transport models/responses
+  belong under `Contracts/Catalog`; tests follow the same domain grouping.
+- Follow the user's [parameter-model convention](dotnet/design-conventions.md): no owned
+  method/constructor with more than three primitive/scalar parameters. Introduce a cohesive
+  immutable `record` or `readonly record struct`; use `required init` properties and named
+  initialization for larger transport/value models. Do not retain the long primitive list
+  in another factory or positional record constructor. Keep cancellation/dependencies explicit.
 - Keep invariants at state-change boundaries. Use deliberate error semantics and
   documented Problem Details contracts where application APIs are introduced.
 - Express validation conditions as named `IValidationRule<T>` implementations and compose
