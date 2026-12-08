@@ -57,9 +57,9 @@ internal static class AccessControlSetup
         app.UseAuthorization();
     }
 
-    internal static RouteHandlerBuilder WithLayerAccess(this RouteHandlerBuilder endpoint, LayerOperation operation)
+    internal static RouteHandlerBuilder WithLayerAccess(this RouteHandlerBuilder endpoint, LayerOperation operation, string? layerQueryParameter = null)
     {
-        endpoint.WithMetadata(new LayerAccessMetadata(operation)).RequireAuthorization(LayerAccess.PolicyName)
+        endpoint.WithMetadata(new LayerAccessMetadata(operation) { LayerQueryParameter = layerQueryParameter }).RequireAuthorization(LayerAccess.PolicyName)
             .ProducesProblem(StatusCodes.Status401Unauthorized).ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status429TooManyRequests).ProducesProblem(StatusCodes.Status504GatewayTimeout);
         endpoint.WithRequestTimeout(ConfigureAccessLimits.TimeoutPolicy);

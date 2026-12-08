@@ -24,7 +24,9 @@ The backend contract remains independent of the reference React/Expo client.
 
 The implemented [v1 reference-layer catalogue](layer-catalogue.md) publishes curated
 synthetic metadata with [configured caller/layer access](access-control.md) and `/openapi/v1.json`. The [bounded feature-query contract](feature-queries.md)
-implements list/detail and per-layer identify for the approved reference layers. Other API
+implements list/detail and per-layer identify for the approved reference layers. The
+[bounded WMS contract](wms.md) implements `/maps/wms` GetMap 1.1.1/1.3.0 through the same
+layer policy and a private renderer. Other API
 families below are proposed roadmap surfaces, not implemented routes.
 
 ## Public API surface
