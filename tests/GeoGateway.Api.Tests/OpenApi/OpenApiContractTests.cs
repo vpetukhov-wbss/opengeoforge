@@ -13,7 +13,7 @@ public sealed class OpenApiContractTests(WebApplicationFactory<Program> applicat
     : IClassFixture<WebApplicationFactory<Program>>
 {
     [Fact]
-    public async Task Versioned_document_contains_typed_catalog_and_feature_operations_only()
+    public async Task Versioned_document_contains_typed_catalog_feature_and_map_operations_only()
     {
         using var client = application.CreateClient();
         using var request = new HttpRequestMessage(HttpMethod.Get, "/openapi/v1.json");
@@ -38,7 +38,9 @@ public sealed class OpenApiContractTests(WebApplicationFactory<Program> applicat
                 Assert.Contains("application/problem+json", path.Value.GetProperty("get").GetProperty("responses").GetProperty(status).GetRawText());
             }
         }
-        Assert.Equal(["/api/v1/features/{layerId}", "/api/v1/features/{layerId}/{featureId}", "/api/v1/identify/{layerId}", "/api/v1/layers", "/api/v1/layers/{layerId}"], paths.EnumerateObject().Select(path => path.Name).Order());
+        Assert.Equal(["/api/v1/features/{layerId}", "/api/v1/features/{layerId}/{featureId}", "/api/v1/identify/{layerId}", "/api/v1/layers", "/api/v1/layers/{layerId}", "/maps/wms"], paths.EnumerateObject().Select(path => path.Name).Order());
+        var map = paths.GetProperty("/maps/wms").GetProperty("get");
+        Assert.Equal("binary", map.GetProperty("responses").GetProperty("200").GetProperty("content").GetProperty("image/png").GetProperty("schema").GetProperty("format").GetString());
         var list = paths.GetProperty("/api/v1/layers").GetProperty("get");
         var detail = paths.GetProperty("/api/v1/layers/{layerId}").GetProperty("get");
         Assert.Equal("ListLayers", list.GetProperty("operationId").GetString());

@@ -8,7 +8,7 @@
   "scripts": {
     "generate": "openapi-typescript ../../artifacts/openapi/v1.json -o generated/schema.d.ts",
     "build": "tsc",
-    "test": "node dist/Catalog/catalog-client.js && node dist/FeatureQueries/feature-client.js"
+    "test": "node dist/Catalog/catalog-client.js && node dist/FeatureQueries/feature-client.js && node dist/Wms/wms-client.js"
   },
   "devDependencies": {
     "openapi-fetch": "0.17.0",

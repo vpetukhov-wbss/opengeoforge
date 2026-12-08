@@ -5,6 +5,7 @@ using GeoGateway.Api.Features.Catalog;
 using GeoGateway.Api.Features.Catalog.Permissions;
 using GeoGateway.Api.Features.FeatureQueries;
 using GeoGateway.Api.Features.Health;
+using GeoGateway.Api.Features.Wms;
 using GeoGateway.Api.Infrastructure.Http;
 using GeoGateway.Api.Validation;
 using Microsoft.Extensions.Options;
@@ -27,6 +28,7 @@ builder.Services.AddScoped<CallerLayerMetadata>();
 builder.Services.AddPublicApi();
 builder.Services.AddFeatureQueries();
 builder.Services.AddAccessControl();
+builder.Services.AddWms();
 
 var app = builder.Build();
 
@@ -35,6 +37,7 @@ app.UseAccessControl();
 app.MapHealthEndpoints();
 app.MapCatalogEndpoints();
 app.MapFeatureQueries();
+app.MapWms();
 app.MapPublicOpenApi();
 
 app.Run();

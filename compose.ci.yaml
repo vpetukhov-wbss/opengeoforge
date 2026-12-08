@@ -19,6 +19,9 @@ services:
       AccessControl__Audience: opengeoforge-ci
       AccessControl__TenantId: ci-tenant
       AccessControl__SigningKeysFile: /run/secrets/auth_public_jwks
+      Wms__Enabled: 'true'
+      Wms__Origin: http://geoserver:8080
+      Wms__AllowInsecureHttp: 'true' # Isolated disposable network; production uses HTTPS.
     secrets:
       - query_reader_password
       - auth_public_jwks
