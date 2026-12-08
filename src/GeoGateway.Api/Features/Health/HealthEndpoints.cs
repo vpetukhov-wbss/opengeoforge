@@ -10,8 +10,8 @@ internal static class HealthEndpoints
 {
     internal static void MapHealthEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapHealthChecks("/health/live", CreateOptions(static _ => false));
-        endpoints.MapHealthChecks("/health/ready", CreateOptions(static check => check.Tags.Contains("ready")));
+        endpoints.MapHealthChecks("/health/live", CreateOptions(static _ => false)).AllowAnonymous();
+        endpoints.MapHealthChecks("/health/ready", CreateOptions(static check => check.Tags.Contains("ready"))).AllowAnonymous();
     }
 
     private static HealthCheckOptions CreateOptions(Func<HealthCheckRegistration, bool> predicate) => new()

@@ -14,8 +14,14 @@ services:
       FeatureQueries__Host: postgres
       FeatureQueries__UseTls: 'false' # Isolated disposable Compose network only.
       FeatureQueries__PasswordFile: /run/secrets/query_reader_password
+      AccessControl__Enabled: 'true'
+      AccessControl__Issuer: https://opengeoforge-ci.invalid
+      AccessControl__Audience: opengeoforge-ci
+      AccessControl__TenantId: ci-tenant
+      AccessControl__SigningKeysFile: /run/secrets/auth_public_jwks
     secrets:
       - query_reader_password
+      - auth_public_jwks
     networks: [private]
     depends_on:
       postgres:
@@ -28,3 +34,7 @@ services:
       options:
         max-size: 10m
         max-file: '3'
+
+secrets:
+  auth_public_jwks:
+    file: ./.local/development/auth/public-jwks.json

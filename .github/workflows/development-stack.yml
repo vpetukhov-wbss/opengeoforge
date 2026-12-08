@@ -30,7 +30,9 @@ jobs:
           chmod +x "$DOCKER_CONFIG/cli-plugins/docker-compose"
           docker compose version
       - name: Create isolated ephemeral credentials
-        run: python3 scripts/dev/init.py
+        run: |
+          python3 scripts/dev/init.py
+          python3 scripts/ci/access_control/create_fixture.py
       - name: Validate private and local-admin configurations
         run: |
           docker compose --file compose.yaml config --quiet
@@ -64,6 +66,14 @@ jobs:
         with:
           name: feature-query-evidence
           path: artifacts/feature-queries/evidence.json
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Preserve access policy evidence without tokens
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: access-control-evidence
+          path: artifacts/access-control/evidence.json
           if-no-files-found: warn
           retention-days: 7
       - name: Show health state on failure

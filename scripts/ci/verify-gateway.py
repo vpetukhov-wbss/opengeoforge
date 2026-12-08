@@ -3,17 +3,18 @@
 
 import json
 import os
+from pathlib import Path
 import subprocess
 import time
+from access_control.http_probe import request
+from access_control.verification import verify as verify_access
 
 
 def private_json(compose: list[str], path: str) -> dict:
-    result = subprocess.run(
-        compose + ["exec", "-T", "redis", "busybox", "wget", "-q", "-T", "5", "-O", "-",
-                   f"http://gateway:8080{path}"],
-        text=True, capture_output=True, timeout=10, check=True,
-    )
-    return json.loads(result.stdout)
+    status, _, body = request(compose, path)
+    if status != 200:
+        raise RuntimeError(f"Gateway catalogue probe returned HTTP {status}.")
+    return json.loads(body)
 
 
 def spatial_metadata(compose: list[str], table: str) -> dict:
@@ -101,6 +102,10 @@ def main() -> None:
         else:
             raise SystemExit(f"Private Gateway probe failed at {path}: {last_error}")
     verify_catalogue(compose)
+    evidence = verify_access(compose)
+    destination = Path("artifacts/access-control/evidence.json")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(json.dumps(evidence, indent=2) + "\n")
 
 
 if __name__ == "__main__":

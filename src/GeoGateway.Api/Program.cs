@@ -1,6 +1,8 @@
 using GeoGateway.Api.Configuration;
 using GeoGateway.Api.Configuration.Rules;
+using GeoGateway.Api.Features.AccessControl;
 using GeoGateway.Api.Features.Catalog;
+using GeoGateway.Api.Features.Catalog.Permissions;
 using GeoGateway.Api.Features.FeatureQueries;
 using GeoGateway.Api.Features.Health;
 using GeoGateway.Api.Infrastructure.Http;
@@ -21,12 +23,15 @@ builder.Services.AddHealthChecks()
     .AddCheck<StartupReadinessCheck>("startup", tags: ["ready"]);
 
 builder.Services.AddSingleton<PublishedLayerCatalog>();
+builder.Services.AddScoped<CallerLayerMetadata>();
 builder.Services.AddPublicApi();
 builder.Services.AddFeatureQueries();
+builder.Services.AddAccessControl();
 
 var app = builder.Build();
 
 app.UsePublicApiErrors();
+app.UseAccessControl();
 app.MapHealthEndpoints();
 app.MapCatalogEndpoints();
 app.MapFeatureQueries();

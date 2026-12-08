@@ -16,7 +16,7 @@ internal sealed class PublishedLayerCatalog(IOptions<FeatureQueryOptions> option
         return Array.AsReadOnly<LayerMetadata>([
         new()
         {
-            Id = "reference-points",
+            Id = ReferenceLayerIds.Points,
             Title = "Sofia verification point",
             Description = "Hand-authored synthetic point near Sofia, Bulgaria.",
             GeometryType = LayerGeometryType.Point,
@@ -29,7 +29,7 @@ internal sealed class PublishedLayerCatalog(IOptions<FeatureQueryOptions> option
         },
         new()
         {
-            Id = "reference-lines",
+            Id = ReferenceLayerIds.Lines,
             Title = "Synthetic verification line",
             Description = "Hand-authored synthetic line; not a surveyed road.",
             GeometryType = LayerGeometryType.LineString,
@@ -42,7 +42,7 @@ internal sealed class PublishedLayerCatalog(IOptions<FeatureQueryOptions> option
         },
         new()
         {
-            Id = "reference-polygons",
+            Id = ReferenceLayerIds.Polygons,
             Title = "Synthetic verification area",
             Description = "Hand-authored synthetic area; not a parcel or ownership boundary.",
             GeometryType = LayerGeometryType.Polygon,

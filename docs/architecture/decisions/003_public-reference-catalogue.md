@@ -1,5 +1,8 @@
 # ADR 003: Explicit publication of reference-layer metadata
 
+Subsequent decision: [ADR 005](005_layer-access-control.md) adds the shared caller/layer policy
+and request admission; the original publication/storage boundaries below remain in force.
+
 Status: implementation decision for the #12 reference catalogue; [ADR 004](004_bounded-reference-queries.md) extends capabilities with opt-in synthetic feature queries.
 
 ## Decision

@@ -6,7 +6,7 @@ Every pull request and push to `main` runs these existing, deliberately stable c
 | --- | --- |
 | Repository hygiene / `required-files` | Foundation files, SHA-verified actionlint workflow validation and shell syntax |
 | Gateway foundation / `verify` | Pinned SDK restore, Release build, HTTP/OpenAPI/startup tests, full solution formatting, plus a generated strict TypeScript client executed against an independent Gateway |
-| Development stack / `verify-stack` | Compose validation, real PostGIS/GeoServer/GWC/Redis lifecycle, spatial migration/role/index checks, repeatable reference rendering/cache recovery, plus private non-root Gateway contracts compared with actual PostGIS metadata |
+| Development stack / `verify-stack` | Compose validation, real PostGIS/GeoServer/GWC/Redis lifecycle, spatial migration/role/index checks, repeatable reference rendering/cache recovery, plus secured non-root Gateway contracts, real JWT user/service and negative access/rate checks, and actual PostGIS metadata/queries |
 
 Keep the workflow/job names stable when extending checks. This change defines failing or
 passing check runs; it does not change repository branch-protection rules or grant itself
@@ -54,7 +54,8 @@ Gateway using digest-pinned .NET SDK/runtime images and starts it under the `app
 All four services remain on the internal network with **no host port mappings**.
 
 The probe checks a PostGIS SRID query and sends real HTTP requests to the Gateway through
-Compose DNS from the existing Alpine Redis container. Startup polling has a bounded
+Compose DNS from the existing Redis/GeoServer containers. Bearer headers use stdin;
+only public JWKS and the query secret are mounted in the Gateway. Startup polling has a bounded
 deadline; a responding server with an unexpected JSON contract fails immediately. Gateway
 host filtering is explicitly set to the private `gateway` hostname in this CI profile.
 No Docker socket or credentials are mounted into the Gateway.
@@ -67,13 +68,16 @@ allowlist rejection, actual quota eviction, restart and tile-volume loss/rebuild
 remain private infrastructure checks; no public map route is exposed by this catalogue.
 
 This verifies deployment connectivity and actual process/HTTP behavior. **The Gateway's
-readiness remains a startup check, not a PostGIS dependency check.** It does not yet execute
-feature queries against PostGIS; [schema/role acceptance](../development/spatial-database.md)
-is checked separately. The Gateway probe now verifies the three catalogue entries/details
-and versioned OpenAPI; it compares bounds, geometry type, dimensions and attribution with
-actual migrated PostGIS data. Public feature slices remain #13–#16. This smoke check must
-not be presented as the completed spatial-query acceptance scenario. The CI Dockerfile/overlay
-are not a production deployment architecture.
+readiness remains a startup check, not a PostGIS dependency check.** Catalogue entries are
+compared against PostGIS extents/geometry/provenance. [Feature acceptance](../api/feature-queries.md)
+checks real geometry, publication filtering, pagination, vertex budgets, parallel reads and
+database lock timeout/recovery. [Access acceptance](../api/access-control.md) exercises
+real RS256 user/service tokens, wrong audience/expiration, tenant/layer/scope denial,
+all feature route forms and exhausted caller rate budgets. The backend gate separately
+checks shared Render policy, concurrency and endpoint cancellation/recovery without a fake
+public map implementation. Sanitized access evidence contains no keys or bearer tokens.
+Public map delivery and browser acceptance remain #15–#17. This overlay is not a
+production deployment architecture.
 
 On failure the workflow records container state and bounded Gateway logs. It does not upload
 secret files, database volumes or raw dependency logs. Cleanup always targets the uniquely

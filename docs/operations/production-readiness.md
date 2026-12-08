@@ -9,7 +9,9 @@ A release is not production-ready if any required gate fails.
 - [ ] Secrets are not committed.
 - [ ] Render DB user is read-only where possible.
 - [ ] Public filters are validated/allowlisted.
-- [ ] Rate/resource limits exist.
+- [ ] Rate/resource limits are configured and capacity-tested for the deployment.
+- [ ] JWT issuer/audience/key rotation, exact layer grants and configured tenant are verified.
+- [ ] Private data adapters enforce storage isolation; the reference schema alone is insufficient.
 
 ## Data
 - [ ] Geometry type/SRID constraints exist.
@@ -36,3 +38,7 @@ A release is not production-ready if any required gate fails.
 - [ ] Metrics/logs/traces are available.
 - [ ] Disk/DB/5xx/latency/backup alerts exist.
 - [ ] Rollback procedure is documented.
+
+The implemented [Gateway access-control contract](../api/access-control.md) supplies
+per-process admission and identity/layer tests. These deployment checkboxes remain open
+until the actual release environment supplies evidence; CI is not production approval.
