@@ -165,7 +165,8 @@ The disposable Development stack CI enables pinned-key access on the real non-ro
 and retains existing PostGIS geometry/query checks. OpenSSL creates an ephemeral RSA key;
 only public JWKS is mounted, the signing key is deleted, and bearer headers enter curl by
 stdin. Tokens stay in ignored private directories and are not uploaded. Sanitized
-`artifacts/access-control/evidence.json` records actual user/service, 401/403 and 429 checks.
+`artifacts/access-control/evidence.json` records actual user/service access, administrative
+context, 401/403 and 429 checks.
 The CI job and current PR checks are the evidence of execution, not this document alone.
 
 There is no database migration. Roll back to a previously validated **secured** image and
