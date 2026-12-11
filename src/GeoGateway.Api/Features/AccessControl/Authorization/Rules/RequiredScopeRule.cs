@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using GeoGateway.Api.Validation;
 
 namespace GeoGateway.Api.Features.AccessControl.Authorization.Rules;
@@ -16,7 +17,9 @@ internal sealed class RequiredScopeRule : IValidationRule<LayerAuthorizationInpu
             LayerOperation.Edit => "ogf.features.write",
             _ => ""
         };
-        return required.Length != 0 && value.Principal.FindAll("scope")
-            .SelectMany(claim => claim.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries)).Contains(required, StringComparer.Ordinal);
+        return HasScope(value.Principal, required);
     }
+
+    internal static bool HasScope(ClaimsPrincipal caller, string required) => required.Length != 0 && caller.FindAll("scope")
+        .SelectMany(claim => claim.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries)).Contains(required, StringComparer.Ordinal);
 }
