@@ -111,7 +111,7 @@ required. The API build/container never invokes npm or depends on this consumer 
 
 The dev-only tools are pinned to openapi-typescript 7.13.0, openapi-fetch 0.17.0 and
 TypeScript 5.9.3 (the generator's supported `^5.x` peer range). CI pins Node 24.23.0.
-Microsoft.AspNetCore.OpenApi 10.0.15 matches the existing .NET 10 runtime/test line.
+Microsoft.AspNetCore.OpenApi 10.0.16 matches the .NET 10 runtime and test packages.
 References: [ASP.NET OpenAPI generation](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/openapi/aspnetcore-openapi?view=aspnetcore-10.0),
 [generator CLI](https://openapi-ts.dev/cli), [typed fetch](https://openapi-ts.dev/openapi-fetch/).
 
