@@ -9,6 +9,7 @@ esac
 
 dotnet build tests/GeoGateway.Api.Tests/GeoGateway.Api.Tests.csproj --configuration Release
 read -r _ sdk_image _ < deploy/ci/Gateway.Dockerfile
+test_runner="/usr/share/dotnet/sdk/$(dotnet --version)/vstest.console.dll"
 test_dll_dir="$PWD/tests/GeoGateway.Api.Tests/bin/Release/net10.0"
 results_dir="$PWD/artifacts/audit-tests"
 mkdir -p "$results_dir"
@@ -23,9 +24,9 @@ run_audit_test() {
     --mount "type=bind,src=$PWD/.local/development/secrets/postgres_password,dst=/audit-password,readonly" \
     --mount "type=bind,src=$test_dll_dir,dst=/audit-tests,readonly" \
     --mount "type=bind,src=$results_dir,dst=/audit-results" \
-    "$sdk_image" dotnet vstest /audit-tests/GeoGateway.Api.Tests.dll \
-    --TestCaseFilter:"FullyQualifiedName=GeoGateway.Api.Tests.Administration.Audit.AdminAuditStoreDatabaseTests.$test_method" \
-    --Logger:"trx;LogFileName=$report" --ResultsDirectory:/audit-results
+    "$sdk_image" dotnet exec "$test_runner" /audit-tests/GeoGateway.Api.Tests.dll \
+    /TestCaseFilter:"FullyQualifiedName=GeoGateway.Api.Tests.Administration.Audit.AdminAuditStoreDatabaseTests.$test_method" \
+    /Logger:"trx;LogFileName=$report" /ResultsDirectory:/audit-results
   python3 - "$results_dir/$report" <<'PY'
 import sys
 import xml.etree.ElementTree as ET
