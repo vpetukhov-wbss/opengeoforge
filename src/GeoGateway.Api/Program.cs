@@ -28,6 +28,7 @@ builder.Services.AddScoped<CallerLayerMetadata>();
 builder.Services.AddPublicApi();
 builder.Services.AddFeatureQueries();
 builder.Services.AddAccessControl();
+builder.Services.AddAdministration();
 
 var app = builder.Build();
 

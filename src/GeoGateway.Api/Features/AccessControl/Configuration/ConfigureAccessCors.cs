@@ -7,6 +7,6 @@ internal sealed class ConfigureAccessCors(IOptions<AccessControlOptions> configu
 {
     internal const string PolicyName = "ApplicationOrigins";
     public void Configure(CorsOptions options) => options.AddPolicy(PolicyName, policy => policy
-        .WithOrigins(configuration.Value.AllowedOrigins).WithMethods("GET").WithHeaders("Authorization", "Content-Type")
-        .WithExposedHeaders("Retry-After", "WWW-Authenticate"));
+        .WithOrigins(configuration.Value.AllowedOrigins).WithMethods("GET", "POST", "PUT").WithHeaders("Authorization", "Content-Type")
+        .WithExposedHeaders("Retry-After", "WWW-Authenticate", "Location"));
 }

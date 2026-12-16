@@ -17,7 +17,7 @@ def main() -> None:
     for name in (
         "postgres_password", "geoserver_password", "redis_password",
         "migration_password", "app_writer_password", "render_reader_password",
-        "query_reader_password",
+        "query_reader_password", "workspace_directory_password",
     ):
         path = directory / name
         try:

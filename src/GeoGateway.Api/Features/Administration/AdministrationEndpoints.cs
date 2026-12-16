@@ -1,5 +1,6 @@
 using GeoGateway.Api.Features.AccessControl.Configuration;
 using GeoGateway.Api.Features.AccessControl.Limits;
+using GeoGateway.Api.Features.Administration.Workspaces;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -11,14 +12,30 @@ namespace GeoGateway.Api.Features.Administration;
 
 internal static class AdministrationEndpoints
 {
+    internal static void AddAdministration(this IServiceCollection services)
+    {
+        services.AddAuthorizationBuilder()
+            .AddPolicy(PlatformAdminAccess.ReadScope, policy => PlatformAdminAccess.Require(policy, PlatformAdminAccess.ReadScope))
+            .AddPolicy(PlatformAdminAccess.WriteScope, policy => PlatformAdminAccess.Require(policy, PlatformAdminAccess.WriteScope));
+        services.AddWorkspaceDirectory();
+    }
+
     internal static void MapAdministrationEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var bearerPolicy = new AuthorizationPolicyBuilder(JwtBearerDefaults.AuthenticationScheme).RequireAuthenticatedUser().Build();
-        endpoints.MapGet("/api/v1/admin/context", ReadContext)
-            .WithGroupName("v1").WithTags("Administration").WithName("GetAdminContext")
+        var group = endpoints.MapGroup("/api/v1/admin").WithGroupName("v1").WithTags("Administration");
+        group.MapGet("/context", ReadContext)
+            .WithName("GetAdminContext")
             .WithSummary("Read the caller's administrative access context")
-            .WithDescription("Returns the platform read capability and explicit workspace IDs granted by the caller's signed access token. Requires a secured deployment. The response is served with no-store.")
-            .RequireAuthorization(bearerPolicy).WithRequestTimeout(ConfigureAccessLimits.TimeoutPolicy)
+            .WithDescription("Returns separate platform read and write capabilities and explicit workspace IDs from the caller's signed access token. Requires a secured deployment. No-store.")
+            .RequireAuthorization(bearerPolicy).DescribeAdministrativeAccess();
+        group.MapWorkspaceDirectory();
+    }
+
+    internal static RouteHandlerBuilder DescribeAdministrativeAccess(this RouteHandlerBuilder endpoint)
+    {
+        endpoint
+            .WithRequestTimeout(ConfigureAccessLimits.TimeoutPolicy)
             .ProducesProblem(StatusCodes.Status401Unauthorized).ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status429TooManyRequests).ProducesProblem(StatusCodes.Status504GatewayTimeout)
             .ProducesProblem(StatusCodes.Status500InternalServerError)
@@ -27,6 +44,7 @@ internal static class AdministrationEndpoints
                 operation.Security = [new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference(JwtBearerDefaults.AuthenticationScheme, context.Document)] = [] }];
                 return Task.CompletedTask;
             });
+        return endpoint;
     }
 
     private static Results<Ok<AdminContextResponse>, ForbidHttpResult> ReadContext(HttpContext context, IOptions<AccessControlOptions> access)

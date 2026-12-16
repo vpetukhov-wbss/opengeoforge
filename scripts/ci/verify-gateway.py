@@ -66,6 +66,8 @@ def verify_catalogue(compose: list[str]) -> None:
     document = private_json(compose, "/openapi/v1.json")
     if document["info"]["version"] != "v1" or set(document["paths"]) != {
         "/api/v1/admin/context",
+        "/api/v1/admin/workspaces", "/api/v1/admin/workspaces/{workspaceId}",
+        "/api/v1/admin/workspaces/{workspaceId}/pause", "/api/v1/admin/workspaces/{workspaceId}/resume",
         "/api/v1/layers", "/api/v1/layers/{layerId}",
         "/api/v1/features/{layerId}", "/api/v1/features/{layerId}/{featureId}", "/api/v1/identify/{layerId}"
     }:

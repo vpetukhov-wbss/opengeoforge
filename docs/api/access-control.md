@@ -88,6 +88,7 @@ in both deployment modes.
 | Response field | Source |
 | --- | --- |
 | `canReadPlatform` | The exact `ogf.admin.platform.read` scope |
+| `canWritePlatform` | The exact `ogf.admin.platform.write` scope with an auditable issuer and subject |
 | `workspaceIds` | Exact `ogf_workspace_admin` claims, with the `ogf.admin.workspace.read` scope |
 
 Provision workspace grants in the trusted identity provider. A workspace ID contains
@@ -99,7 +100,8 @@ tenant is configured, the token must match it.
 
 The panels can use the response to show the appropriate navigation. Workspace existence,
 current membership and resource access are checked by the corresponding administration
-operations as those contracts are added. Layer access still requires its own scopes and
+operations as those contracts are added. The [platform workspace directory](workspace-directory.md)
+requires the exact read or write scope for each operation. Layer access requires its own scopes and
 grants. Successful and denied responses use `Cache-Control: no-store`.
 
 ## Admission, deadlines and CORS
@@ -139,8 +141,8 @@ The host owns and disposes both the chain and all inner partition limiters at sh
 
 AllowedOrigins is empty by default. Configure canonical exact HTTPS origins (HTTP loopback
 is allowed for local clients), with no wildcard, trailing slash, path, credentials, query
-or fragment. Allowed cross-origin requests use GET and Authorization/Content-Type headers;
-Retry-After and WWW-Authenticate are exposed. Cookies/credentialed CORS are not enabled.
+or fragment. Allowed cross-origin requests use GET, POST or PUT and Authorization/Content-Type headers.
+Retry-After, WWW-Authenticate and Location are exposed. The browser sends bearer authorization without cookies.
 CORS is a browser response policy, not an access grant for server clients.
 
 | Status | Type suffix under `urn:opengeoforge:problem:` | Meaning |

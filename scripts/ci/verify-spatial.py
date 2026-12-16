@@ -61,6 +61,9 @@ def verify_migrations() -> None:
     migrate("--target", "3")
     if query_as("migrator", "SELECT to_regclass('administrative_audit.events') IS NULL") != "t":
         raise RuntimeError("The audit table must be created by migration 004.")
+    migrate("--target", "4")
+    if query_as("migrator", "SELECT to_regclass('workspace_directory.workspaces') IS NULL") != "t":
+        raise RuntimeError("The workspace directory must be created by migration 005.")
     migrate()
     snapshot_sql = " UNION ALL ".join(
         f"SELECT id::text || name || source_id || version::text || public.ST_AsEWKT(geom) AS value FROM features.{table}"
@@ -82,7 +85,7 @@ def verify_migrations() -> None:
         path.write_bytes(original)
 
     # Prove pending DDL and its history row roll back together on a migration error.
-    pending = ROOT / "database/migrations/005_ci_failure_proof.sql"
+    pending = ROOT / "database/migrations/006_ci_failure_proof.sql"
     if pending.exists():
         raise RuntimeError("Refusing to overwrite an existing migration failure fixture.")
     try:
@@ -91,9 +94,9 @@ def verify_migrations() -> None:
         migrate(expected_error="division by zero")
     finally:
         pending.unlink(missing_ok=True)
-    if query_as("migrator", "SELECT to_regclass('features.ci_rollback_marker') IS NULL AND (SELECT count(*) = 4 FROM migrations.history)") != "t":
+    if query_as("migrator", "SELECT to_regclass('features.ci_rollback_marker') IS NULL AND (SELECT count(*) = 5 FROM migrations.history)") != "t":
         raise RuntimeError("Failed migration left DDL/history behind.")
-    print("Fresh schema, 001 -> 002 -> 003 -> 004 upgrade, concurrent rerun, checksum/downgrade rejection and atomic rollback passed.")
+    print("Fresh schema, 001 -> 002 -> 003 -> 004 -> 005 upgrade, concurrent rerun, checksum/downgrade rejection and atomic rollback passed.")
 
 
 def verify_roles() -> None:
