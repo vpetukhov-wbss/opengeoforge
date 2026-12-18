@@ -50,3 +50,4 @@ run_database_tests "FullyQualifiedName=$audit_tests.Writes_within_the_caller_tra
 run_database_tests "FullyQualifiedName=$audit_tests.Reads_the_committed_audit_pages_after_database_restart" restart.trx 1
 run_database_tests "FullyQualifiedName~GeoGateway.Api.Tests.Administration.Workspaces.WorkspaceDirectoryDatabaseTests" workspace-directory.trx 2
 run_database_tests "FullyQualifiedName~GeoGateway.Api.Tests.Administration.Membership.WorkspaceMembershipDatabaseTests" workspace-membership.trx 2
+run_database_tests "FullyQualifiedName~GeoGateway.Api.Tests.Administration.Layers.WorkspaceLayerDatabaseTests" workspace-layers.trx 2

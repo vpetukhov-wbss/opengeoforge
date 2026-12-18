@@ -1,5 +1,6 @@
 using GeoGateway.Api.Features.AccessControl.Configuration;
 using GeoGateway.Api.Features.AccessControl.Limits;
+using GeoGateway.Api.Features.Administration.Layers;
 using GeoGateway.Api.Features.Administration.Membership;
 using GeoGateway.Api.Features.Administration.Membership.Data;
 using GeoGateway.Api.Features.Administration.Workspaces;
@@ -22,6 +23,7 @@ internal static class AdministrationEndpoints
             .AddPolicy(PlatformAdminAccess.WriteScope, policy => PlatformAdminAccess.Require(policy, PlatformAdminAccess.WriteScope));
         services.AddWorkspaceDirectory();
         services.AddWorkspaceMembership();
+        services.AddWorkspaceLayers();
     }
 
     internal static void MapAdministrationEndpoints(this IEndpointRouteBuilder endpoints)
@@ -35,7 +37,9 @@ internal static class AdministrationEndpoints
             .RequireAuthorization(bearerPolicy).DescribeAdministrativeAccess().ProducesProblem(StatusCodes.Status503ServiceUnavailable);
         group.MapWorkspaceDirectory();
         group.MapWorkspaceMembership();
+        group.MapWorkspaceLayers();
         endpoints.MapEffectiveWorkspaceLayerPermissions();
+        endpoints.MapPublishedWorkspaceLayers();
     }
 
     internal static RouteHandlerBuilder DescribeAdministrativeAccess(this RouteHandlerBuilder endpoint)

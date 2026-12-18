@@ -71,7 +71,34 @@ SELECT to_regclass('workspace_directory.members') IS NULL
     AND to_regclass('workspace_directory.layer_grants') IS NULL;
 """) != "t":
         raise RuntimeError("Workspace membership and layer grants must be created by migration 006.")
+    migrate("--target", "6")
+    if query_as("migrator", "SELECT to_regclass('workspace_directory.layer_catalog') IS NULL") != "t":
+        raise RuntimeError("The workspace layer catalogue must be created by migration 007.")
+    query_as("migrator", """
+BEGIN;
+INSERT INTO workspace_directory.workspaces (workspace_id, slug, display_name)
+VALUES ('00000000-0000-4000-8000-000000000066', 'ci-catalogue-upgrade', 'CI catalogue upgrade');
+INSERT INTO workspace_directory.workspace_layers (layer_id, workspace_id)
+VALUES ('ci-catalogue-upgrade', '00000000-0000-4000-8000-000000000066');
+COMMIT;
+""")
     migrate()
+    if query_as("migrator", """
+SELECT to_regclass('workspace_directory.layer_catalog') IS NOT NULL
+    AND EXISTS (
+        SELECT FROM workspace_directory.workspace_layers
+        WHERE layer_id = 'ci-catalogue-upgrade'
+          AND workspace_id = '00000000-0000-4000-8000-000000000066'
+    )
+    AND NOT EXISTS (SELECT FROM workspace_directory.layer_catalog WHERE layer_id = 'ci-catalogue-upgrade');
+""") != "t":
+        raise RuntimeError("The catalogue upgrade did not preserve the unconfigured layer and its owner.")
+    query_as("migrator", """
+BEGIN;
+DELETE FROM workspace_directory.workspace_layers WHERE layer_id = 'ci-catalogue-upgrade';
+DELETE FROM workspace_directory.workspaces WHERE workspace_id = '00000000-0000-4000-8000-000000000066';
+COMMIT;
+""")
     snapshot_sql = " UNION ALL ".join(
         f"SELECT id::text || name || source_id || version::text || public.ST_AsEWKT(geom) AS value FROM features.{table}"
         for table in TABLES
@@ -92,7 +119,7 @@ SELECT to_regclass('workspace_directory.members') IS NULL
         path.write_bytes(original)
 
     # Prove pending DDL and its history row roll back together on a migration error.
-    pending = ROOT / "database/migrations/007_ci_failure_proof.sql"
+    pending = ROOT / "database/migrations/008_ci_failure_proof.sql"
     if pending.exists():
         raise RuntimeError("Refusing to overwrite an existing migration failure fixture.")
     try:
@@ -101,9 +128,9 @@ SELECT to_regclass('workspace_directory.members') IS NULL
         migrate(expected_error="division by zero")
     finally:
         pending.unlink(missing_ok=True)
-    if query_as("migrator", "SELECT to_regclass('features.ci_rollback_marker') IS NULL AND (SELECT count(*) = 6 FROM migrations.history)") != "t":
+    if query_as("migrator", "SELECT to_regclass('features.ci_rollback_marker') IS NULL AND (SELECT count(*) = 7 FROM migrations.history)") != "t":
         raise RuntimeError("Failed migration left DDL/history behind.")
-    print("Fresh schema, 001 through 006 upgrade, concurrent rerun, checksum/downgrade rejection and atomic rollback passed.")
+    print("Fresh schema, 001 through 007 upgrade, retained layer ownership, concurrent rerun, checksum/downgrade rejection and atomic rollback passed.")
 
 
 def verify_roles() -> None:
