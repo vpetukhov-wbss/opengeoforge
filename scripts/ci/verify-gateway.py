@@ -64,16 +64,26 @@ def verify_catalogue(compose: list[str]) -> None:
         if layer["delivery"] != {"geoJson": True, "wms": False, "wmts": False, "mvt": False}:
             raise SystemExit(f"Unexpected public delivery advertised for {layer_id}.")
     document = private_json(compose, "/openapi/v1.json")
+    workspace_path = "/api/v1/admin/workspaces/{workspaceId}"
+    membership_operations = {
+        workspace_path + "/members": ("get", "post"),
+        workspace_path + "/members/{memberId}": ("delete",),
+        workspace_path + "/layers/{layerId}/grants": ("get",),
+        workspace_path + "/layers/{layerId}/grants/{memberId}/{operation}": ("put", "delete"),
+        "/api/v1/workspace-layers/{layerId}/permissions": ("get",),
+    }
     if document["info"]["version"] != "v1" or set(document["paths"]) != {
         "/api/v1/admin/context",
-        "/api/v1/admin/workspaces", "/api/v1/admin/workspaces/{workspaceId}",
-        "/api/v1/admin/workspaces/{workspaceId}/pause", "/api/v1/admin/workspaces/{workspaceId}/resume",
+        "/api/v1/admin/workspaces", workspace_path, workspace_path + "/pause", workspace_path + "/resume",
         "/api/v1/layers", "/api/v1/layers/{layerId}",
-        "/api/v1/features/{layerId}", "/api/v1/features/{layerId}/{featureId}", "/api/v1/identify/{layerId}"
+        "/api/v1/features/{layerId}", "/api/v1/features/{layerId}/{featureId}", "/api/v1/identify/{layerId}",
+        *membership_operations,
     }:
         raise SystemExit("The real Gateway did not publish the bounded v1 OpenAPI contract.")
-    if document["paths"]["/api/v1/admin/context"]["get"].get("security") != [{"Bearer": []}]:
-        raise SystemExit("The real Gateway did not publish the administrative bearer requirement.")
+    for path, methods in {"/api/v1/admin/context": ("get",), **membership_operations}.items():
+        for method in methods:
+            if document["paths"][path].get(method, {}).get("security") != [{"Bearer": []}]:
+                raise SystemExit(f"The real Gateway did not publish the bearer requirement for {method.upper()} {path}.")
     print("Private catalogue contracts passed: public IDs, details, CRS, actual PostGIS bounds/geometry/provenance and versioned OpenAPI; no frontend.")
 
 

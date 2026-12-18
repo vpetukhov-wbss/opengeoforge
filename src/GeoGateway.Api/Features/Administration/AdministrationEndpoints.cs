@@ -1,11 +1,14 @@
 using GeoGateway.Api.Features.AccessControl.Configuration;
 using GeoGateway.Api.Features.AccessControl.Limits;
+using GeoGateway.Api.Features.Administration.Membership;
+using GeoGateway.Api.Features.Administration.Membership.Data;
 using GeoGateway.Api.Features.Administration.Workspaces;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
+using Npgsql;
 using OpenGeoForge.Contracts.Administration.Responses;
 
 namespace GeoGateway.Api.Features.Administration;
@@ -18,6 +21,7 @@ internal static class AdministrationEndpoints
             .AddPolicy(PlatformAdminAccess.ReadScope, policy => PlatformAdminAccess.Require(policy, PlatformAdminAccess.ReadScope))
             .AddPolicy(PlatformAdminAccess.WriteScope, policy => PlatformAdminAccess.Require(policy, PlatformAdminAccess.WriteScope));
         services.AddWorkspaceDirectory();
+        services.AddWorkspaceMembership();
     }
 
     internal static void MapAdministrationEndpoints(this IEndpointRouteBuilder endpoints)
@@ -27,9 +31,11 @@ internal static class AdministrationEndpoints
         group.MapGet("/context", ReadContext)
             .WithName("GetAdminContext")
             .WithSummary("Read the caller's administrative access context")
-            .WithDescription("Returns separate platform read and write capabilities and explicit workspace IDs from the caller's signed access token. Requires a secured deployment. No-store.")
-            .RequireAuthorization(bearerPolicy).DescribeAdministrativeAccess();
+            .WithDescription("Returns platform read, write and delegation capabilities and active workspace assignments in a directory-enabled deployment. No-store.")
+            .RequireAuthorization(bearerPolicy).DescribeAdministrativeAccess().ProducesProblem(StatusCodes.Status503ServiceUnavailable);
         group.MapWorkspaceDirectory();
+        group.MapWorkspaceMembership();
+        endpoints.MapEffectiveWorkspaceLayerPermissions();
     }
 
     internal static RouteHandlerBuilder DescribeAdministrativeAccess(this RouteHandlerBuilder endpoint)
@@ -47,11 +53,17 @@ internal static class AdministrationEndpoints
         return endpoint;
     }
 
-    private static Results<Ok<AdminContextResponse>, ForbidHttpResult> ReadContext(HttpContext context, IOptions<AccessControlOptions> access)
+    private static async Task<Results<Ok<AdminContextResponse>, ForbidHttpResult, ProblemHttpResult>> ReadContext(HttpContext context,
+        IOptions<AccessControlOptions> access, WorkspaceMembershipStore membership, CancellationToken cancellationToken)
     {
-        var administrativeAccess = AdminContextAccess.Resolve(context.User, access.Value);
-        return administrativeAccess is not null
-            ? TypedResults.Ok(administrativeAccess)
-            : TypedResults.Forbid(authenticationSchemes: [JwtBearerDefaults.AuthenticationScheme]);
+        try
+        {
+            var administrativeAccess = await AdminContextAccess.ResolveAsync(context, access.Value, membership, cancellationToken);
+            return administrativeAccess is not null ? TypedResults.Ok(administrativeAccess) : WorkspaceMembershipProblems.Denied();
+        }
+        catch (NpgsqlException error) when (!cancellationToken.IsCancellationRequested)
+        {
+            return WorkspaceMembershipProblems.Storage(context, error);
+        }
     }
 }

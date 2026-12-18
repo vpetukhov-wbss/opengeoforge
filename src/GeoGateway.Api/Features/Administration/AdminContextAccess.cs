@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using GeoGateway.Api.Features.AccessControl.Authorization.Rules;
 using GeoGateway.Api.Features.AccessControl.Configuration;
+using GeoGateway.Api.Features.Administration.Membership;
+using GeoGateway.Api.Features.Administration.Membership.Data;
 using GeoGateway.Api.Features.Administration.Rules;
 using GeoGateway.Api.Validation;
 using OpenGeoForge.Contracts.Administration.Responses;
@@ -9,12 +11,13 @@ namespace GeoGateway.Api.Features.Administration;
 
 internal static class AdminContextAccess
 {
-    private const string WorkspaceReadScope = "ogf.admin.workspace.read";
     private const string WorkspaceAdminClaim = "ogf_workspace_admin";
     private static readonly ValidatingRule<Claim[]> WorkspaceGrants = new(new WorkspaceAdminGrantRule());
 
-    internal static AdminContextResponse? Resolve(ClaimsPrincipal caller, AccessControlOptions settings)
+    internal static async Task<AdminContextResponse?> ResolveAsync(HttpContext context, AccessControlOptions settings,
+        WorkspaceMembershipStore membership, CancellationToken cancellationToken)
     {
+        var caller = context.User;
         if (!PlatformAdminAccess.BelongsToDeployment(caller, settings))
         {
             return null;
@@ -22,10 +25,22 @@ internal static class AdminContextAccess
 
         var canReadPlatform = PlatformAdminAccess.HasScope(caller, PlatformAdminAccess.ReadScope);
         var canWritePlatform = PlatformAdminAccess.HasScope(caller, PlatformAdminAccess.WriteScope);
-        var workspaceGrants = RequiredScopeRule.HasScope(caller, WorkspaceReadScope)
-            ? caller.Claims.Where(static claim => claim.Type == WorkspaceAdminClaim).Take(WorkspaceAdminGrantRule.MaximumGrants + 1).ToArray()
-            : [];
-        if ((!canReadPlatform && !canWritePlatform && workspaceGrants.Length == 0) || WorkspaceGrants.Validate(workspaceGrants).Count != 0)
+        var canDelegatePlatform = PlatformAdminAccess.HasScope(caller, PlatformAdminAccess.DelegateScope);
+        IReadOnlyList<string>? workspaceIds = [];
+        if (membership.Enabled)
+        {
+            var actor = WorkspaceMembershipAuthority.Resolve(caller, settings, context.TraceIdentifier);
+            if (actor?.CanReadWorkspace == true)
+            {
+                workspaceIds = await membership.ReadWorkspaceIdsAsync(actor, cancellationToken);
+            }
+        }
+        else
+        {
+            workspaceIds = ReadReferenceProfileClaims(caller);
+        }
+
+        if (workspaceIds is null || (!canReadPlatform && !canWritePlatform && !canDelegatePlatform && workspaceIds.Count == 0))
         {
             return null;
         }
@@ -34,7 +49,21 @@ internal static class AdminContextAccess
         {
             CanReadPlatform = canReadPlatform,
             CanWritePlatform = canWritePlatform,
-            WorkspaceIds = workspaceGrants.Select(static claim => claim.Value).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray()
+            CanDelegatePlatform = canDelegatePlatform,
+            WorkspaceIds = workspaceIds
         };
+    }
+
+    private static IReadOnlyList<string>? ReadReferenceProfileClaims(ClaimsPrincipal caller)
+    {
+        if (!RequiredScopeRule.HasScope(caller, WorkspaceMembershipAuthority.ReadScope))
+        {
+            return [];
+        }
+        var claims = caller.Claims.Where(static claim => claim.Type == WorkspaceAdminClaim)
+            .Take(WorkspaceAdminGrantRule.MaximumGrants + 1).ToArray();
+        return WorkspaceGrants.Validate(claims).Count == 0
+            ? claims.Select(static claim => claim.Value).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray()
+            : null;
     }
 }

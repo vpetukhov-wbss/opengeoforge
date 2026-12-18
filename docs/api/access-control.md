@@ -64,8 +64,10 @@ list. `permissions` in catalogue metadata intersects configured capabilities wit
 caller's scopes/grants; `delivery` continues to describe configured publication. Those
 flags do not replace endpoint authorization. A feature UUID, alternative feature route,
 admin role, query parameter or client-supplied tenant header cannot grant layer access.
-Unknown/unpublished layers give 404 only after the caller passes access checks; a caller
-without the exact grant receives 403 without proving the layer exists.
+In reference-only deployments an unknown layer gives 404 after applicable access checks.
+With the workspace directory enabled, secured non-reference layer requests use the live
+[workspace authorization policy](workspace-membership.md). An unknown or unauthorized
+workspace layer receives the same 403 for an authenticated caller.
 
 When TenantId is set, every application request requires a signed `tenant_id` equal to it.
 Missing/wrong tenant returns 403; headers and query strings cannot override it. This is
@@ -89,14 +91,14 @@ in both deployment modes.
 | --- | --- |
 | `canReadPlatform` | The exact `ogf.admin.platform.read` scope |
 | `canWritePlatform` | The exact `ogf.admin.platform.write` scope with an auditable issuer and subject |
-| `workspaceIds` | Exact `ogf_workspace_admin` claims, with the `ogf.admin.workspace.read` scope |
+| `canDelegatePlatform` | The exact `ogf.admin.platform.delegate` scope with an auditable issuer and subject |
+| `workspaceIds` | Up to 64 current active Workspace Administrator assignments with `ogf.admin.workspace.read` when the directory is enabled |
 
-Provision workspace grants in the trusted identity provider. A workspace ID contains
-1–64 lowercase ASCII letters or digits, with optional single separating hyphens. The
-Gateway accepts at most 64 signed workspace grants. The response sorts and de-duplicates
-the IDs. It returns 403 when a workspace scope accompanies malformed grants, or when
-neither a platform scope nor a workspace scope with grants is present. If a deployment
-tenant is configured, the token must match it.
+Directory-enabled deployments resolve exact issuer and subject assignments from
+PostgreSQL. A caller with only a workspace read scope and no current assignment receives
+403. When the directory is disabled, the reference profile can still return up to 64
+validated signed `ogf_workspace_admin` claims as context hints. If a deployment tenant is
+configured, the token must match it.
 
 The panels can use the response to show the appropriate navigation. Workspace existence,
 current membership and resource access are checked by the corresponding administration
@@ -141,7 +143,7 @@ The host owns and disposes both the chain and all inner partition limiters at sh
 
 AllowedOrigins is empty by default. Configure canonical exact HTTPS origins (HTTP loopback
 is allowed for local clients), with no wildcard, trailing slash, path, credentials, query
-or fragment. Allowed cross-origin requests use GET, POST or PUT and Authorization/Content-Type headers.
+or fragment. Allowed cross-origin requests use GET, POST, PUT or DELETE and Authorization/Content-Type headers.
 Retry-After, WWW-Authenticate and Location are exposed. The browser sends bearer authorization without cookies.
 CORS is a browser response policy, not an access grant for server clients.
 

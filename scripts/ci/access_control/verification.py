@@ -9,10 +9,11 @@ from .http_probe import request
 
 def verify_admin_context(compose: list[str]) -> dict[str, int]:
     path = "/api/v1/admin/context"
+    default_context = {"canReadPlatform": False, "canWritePlatform": False, "canDelegatePlatform": False, "workspaceIds": []}
     expected_contexts = {
-        "platform-admin": {"canReadPlatform": True, "canWritePlatform": False, "workspaceIds": []},
-        "platform-writer": {"canReadPlatform": False, "canWritePlatform": True, "workspaceIds": []},
-        "workspace-admin": {"canReadPlatform": False, "canWritePlatform": False, "workspaceIds": ["workspace-a"]},
+        "platform-admin": default_context | {"canReadPlatform": True},
+        "platform-writer": default_context | {"canWritePlatform": True},
+        "platform-delegate": default_context | {"canDelegatePlatform": True},
     }
     evidence = {}
     for token, expected in expected_contexts.items():
@@ -20,7 +21,8 @@ def verify_admin_context(compose: list[str]) -> dict[str, int]:
         assert status == 200 and headers["cache-control"].strip() == "no-store"
         assert json.loads(body) == expected
         evidence[token] = status
-    for token, expected in ((None, 401), ("user", 403)):
+    # A legacy workspace claim gives no administrative authority on a directory-backed deployment.
+    for token, expected in ((None, 401), ("user", 403), ("workspace-admin", 403)):
         status, headers, body = request(compose, path, token)
         assert status == expected and headers["cache-control"].strip() == "no-store"
         assert headers["content-type"].strip().startswith("application/problem+json")
@@ -61,7 +63,8 @@ def verify(compose: list[str]) -> dict:
         assert status == 403
     evidence["adminContext"] = verify_admin_context(compose)
     directory_statuses = {}
-    for token, expected in (("platform-admin", 200), ("platform-writer", 403), ("workspace-admin", 403), (None, 401)):
+    for token, expected in (("platform-admin", 200), ("platform-writer", 403), ("platform-delegate", 403),
+                            ("workspace-admin", 403), (None, 401)):
         status, headers, body = request(compose, "/api/v1/admin/workspaces", token)
         assert status == expected and headers["cache-control"].strip() == "no-store"
         if expected == 200:

@@ -82,7 +82,8 @@ def seed_contracts() -> None:
     assert get(identify_path("reference-points", bbox=BBOX, longitude=23.33, latitude=42.70, radiusMeters=1))["features"] == []
     missing = get("/api/v1/features/reference-points/00000000-0000-4000-8000-000000000099", 404)
     assert missing["type"] == "urn:opengeoforge:problem:feature-not-found"
-    get(list_path("unpublished", bbox=BBOX), 404)
+    unpublished = get(list_path("unpublished", bbox=BBOX), 403)
+    assert unpublished["type"] == "urn:opengeoforge:problem:access-denied" and unpublished.get("detail") is None
     for path in (
         "/api/v1/features/reference-points", list_path("reference-points", bbox="0,0,180,90"),
         list_path("reference-points", bbox="179,42,-179,43"),
