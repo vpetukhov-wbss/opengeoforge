@@ -112,9 +112,9 @@ checks run independently of any frontend. Catalogue validation uses composable n
 
 ### Prerequisites and quickstart
 
-Install **.NET SDK 10.0.404**, pinned exactly in `global.json`. The SDK was verified against
+Install **.NET SDK 10.0.405**, pinned exactly in `global.json`. The SDK was verified against
 [Microsoft's .NET 10 release metadata](https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json)
-on 2026-12-05. Runtime and test-package versions are maintained centrally.
+on 2026-12-11. Runtime and test-package versions are maintained centrally.
 
 From the repository root:
 
