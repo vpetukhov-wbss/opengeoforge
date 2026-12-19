@@ -51,7 +51,7 @@ public sealed class OpenApiContractTests(WebApplicationFactory<Program> applicat
             "/api/v1/admin/workspaces/{workspaceId}/pause", "/api/v1/admin/workspaces/{workspaceId}/resume",
             "/api/v1/features/{layerId}", "/api/v1/features/{layerId}/{featureId}",
             "/api/v1/identify/{layerId}", "/api/v1/layers", "/api/v1/layers/{layerId}", "/api/v1/workspace-layers/{layerId}/permissions",
-            "/api/v1/workspaces/{workspaceId}/layers"
+            "/api/v1/workspaces/{workspaceId}/layers", "/maps/wms"
         ], paths.EnumerateObject().Select(path => path.Name).Order());
         var adminContext = paths.GetProperty("/api/v1/admin/context").GetProperty("get");
         Assert.Equal("GetAdminContext", adminContext.GetProperty("operationId").GetString());
@@ -60,6 +60,8 @@ public sealed class OpenApiContractTests(WebApplicationFactory<Program> applicat
         VerifyWorkspaceOperations(paths);
         VerifyWorkspaceMembershipOperations(paths);
         VerifyWorkspaceLayerOperations(paths);
+        var map = paths.GetProperty("/maps/wms").GetProperty("get");
+        Assert.Equal("binary", map.GetProperty("responses").GetProperty("200").GetProperty("content").GetProperty("image/png").GetProperty("schema").GetProperty("format").GetString());
         var list = paths.GetProperty("/api/v1/layers").GetProperty("get");
         var detail = paths.GetProperty("/api/v1/layers/{layerId}").GetProperty("get");
         Assert.Equal("ListLayers", list.GetProperty("operationId").GetString());
