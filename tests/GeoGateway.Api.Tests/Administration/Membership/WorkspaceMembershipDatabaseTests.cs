@@ -31,10 +31,12 @@ public sealed class WorkspaceMembershipDatabaseTests(TestTokenIssuer issuer, Web
         var workspace = await CreateWorkspaceAsync(platform, cancellation);
         var other = await CreateWorkspaceAsync(platform, cancellation);
         var otherMember = await AddMemberAsync(platform, other.Id, NewMember("membership-unrelated"), cancellation);
-        var administrator = NewMember(WorkspaceAdminSubject, WorkspaceMemberRole.Administrator);
+        var administratorSubject = $"membership-delegation-admin-{Guid.NewGuid():N}";
+        var administrator = NewMember(administratorSubject, WorkspaceMemberRole.Administrator);
 
         using var scoped = fixture.CreateClient(host, AdministratorToken with
         {
+            Subject = administratorSubject,
             ExtraClaims = new() { ["ogf_workspace_admin"] = new[] { workspace.Id.ToString("D"), other.Id.ToString("D") } }
         });
         using var directoryWriter = fixture.CreateClient(host, PlatformToken with { Scope = WorkspaceTestHost.PlatformWrite });
@@ -96,7 +98,7 @@ public sealed class WorkspaceMembershipDatabaseTests(TestTokenIssuer issuer, Web
         var revoked = Assert.Single(memberEvents, entry => entry.ActionCode == "workspace.member.revoked");
         Assert.Equal(granted.Id.ToString("D"), revoked.ResourceId);
         Assert.Equal(PlatformSubject, revoked.ActorSubject);
-        Assert.Contains(memberEvents, entry => entry.ActorSubject == WorkspaceAdminSubject && entry.ResourceId == ordinary.Id.ToString("D"));
+        Assert.Contains(memberEvents, entry => entry.ActorSubject == administratorSubject && entry.ResourceId == ordinary.Id.ToString("D"));
         Assert.All(memberEvents, entry =>
         {
             Assert.Equal(TestTokenIssuer.Issuer, entry.ActorIssuer);
