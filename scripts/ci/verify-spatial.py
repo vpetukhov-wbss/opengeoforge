@@ -58,6 +58,9 @@ def verify_migrations() -> None:
     if query_as("app_writer", "SELECT count(*) FROM features.reference_points") != "0":
         raise RuntimeError("Schema-only migration unexpectedly seeded data.")
     migrate("--target", "2")
+    migrate("--target", "3")
+    if query_as("migrator", "SELECT to_regclass('administrative_audit.events') IS NULL") != "t":
+        raise RuntimeError("The audit table must be created by migration 004.")
     migrate()
     snapshot_sql = " UNION ALL ".join(
         f"SELECT id::text || name || source_id || version::text || public.ST_AsEWKT(geom) AS value FROM features.{table}"
@@ -79,7 +82,7 @@ def verify_migrations() -> None:
         path.write_bytes(original)
 
     # Prove pending DDL and its history row roll back together on a migration error.
-    pending = ROOT / "database/migrations/004_ci_failure_proof.sql"
+    pending = ROOT / "database/migrations/005_ci_failure_proof.sql"
     if pending.exists():
         raise RuntimeError("Refusing to overwrite an existing migration failure fixture.")
     try:
@@ -88,9 +91,9 @@ def verify_migrations() -> None:
         migrate(expected_error="division by zero")
     finally:
         pending.unlink(missing_ok=True)
-    if query_as("migrator", "SELECT to_regclass('features.ci_rollback_marker') IS NULL AND (SELECT count(*) = 3 FROM migrations.history)") != "t":
+    if query_as("migrator", "SELECT to_regclass('features.ci_rollback_marker') IS NULL AND (SELECT count(*) = 4 FROM migrations.history)") != "t":
         raise RuntimeError("Failed migration left DDL/history behind.")
-    print("Fresh schema, 001 -> 002 -> 003 upgrade, concurrent rerun, checksum/downgrade rejection and atomic rollback passed.")
+    print("Fresh schema, 001 -> 002 -> 003 -> 004 upgrade, concurrent rerun, checksum/downgrade rejection and atomic rollback passed.")
 
 
 def verify_roles() -> None:
@@ -167,6 +170,8 @@ ROLLBACK;
     if query_as("query_reader", "SHOW statement_timeout") != "2s":
         raise RuntimeError("Public query login has no two-second statement budget.")
     query_as("query_reader", "SELECT pg_sleep(3)", "57014")
+    for actor in ("app_writer", "render_reader", "query_reader"):
+        query_as(actor, "SELECT event_id FROM administrative_audit.events", "42501")
     print("Separate authenticated role connections, approved view reads, query read-only/time budgets and denied writes/DDL/escalation passed.")
 
 

@@ -16,11 +16,17 @@ SELECT format('CREATE ROLE opengeoforge_render_reader LOGIN NOINHERIT PASSWORD %
 WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'opengeoforge_render_reader') \gexec
 SELECT format('CREATE ROLE opengeoforge_query_reader LOGIN NOINHERIT PASSWORD %L', :'query_reader_password')
 WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'opengeoforge_query_reader') \gexec
+SELECT 'CREATE ROLE opengeoforge_audit_writer NOLOGIN NOINHERIT'
+WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'opengeoforge_audit_writer') \gexec
+SELECT 'CREATE ROLE opengeoforge_audit_reader NOLOGIN NOINHERIT'
+WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'opengeoforge_audit_reader') \gexec
 
 ALTER ROLE opengeoforge_migrator NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 ALTER ROLE opengeoforge_app_writer NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 ALTER ROLE opengeoforge_render_reader NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 ALTER ROLE opengeoforge_query_reader NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+ALTER ROLE opengeoforge_audit_writer NOLOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+ALTER ROLE opengeoforge_audit_reader NOLOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 ALTER ROLE opengeoforge_query_reader SET search_path = pg_catalog, public;
 ALTER ROLE opengeoforge_query_reader SET default_transaction_read_only = on;
 ALTER ROLE opengeoforge_query_reader SET statement_timeout = '2s';
@@ -41,7 +47,8 @@ CREATE SCHEMA IF NOT EXISTS migrations AUTHORIZATION opengeoforge_migrator;
 CREATE SCHEMA IF NOT EXISTS features AUTHORIZATION opengeoforge_migrator;
 CREATE SCHEMA IF NOT EXISTS rendering AUTHORIZATION opengeoforge_migrator;
 CREATE SCHEMA IF NOT EXISTS api_reference AUTHORIZATION opengeoforge_migrator;
-REVOKE ALL ON SCHEMA migrations, features, rendering, api_reference FROM PUBLIC;
+CREATE SCHEMA IF NOT EXISTS administrative_audit AUTHORIZATION opengeoforge_migrator;
+REVOKE ALL ON SCHEMA migrations, features, rendering, api_reference, administrative_audit FROM PUBLIC;
 GRANT USAGE ON SCHEMA features TO opengeoforge_app_writer;
 GRANT USAGE ON SCHEMA rendering TO opengeoforge_render_reader;
 GRANT USAGE ON SCHEMA api_reference TO opengeoforge_query_reader;
