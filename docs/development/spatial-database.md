@@ -34,19 +34,21 @@ delete volumes. Do not reuse this development bootstrap against a production clu
 | Login / secret file | Allowed | Denied |
 | --- | --- | --- |
 | `opengeoforge_bootstrap` / `postgres_password` | Initial extension, role and schema administration | Never used by app/render processes or normal migrations |
-| `opengeoforge_migrator` / `migration_password` | Owns `migrations`, `features`, `rendering`, `api_reference` and `administrative_audit`. Applies DDL and migrations within these schemas. | Superuser, create roles/databases, replication, bypass RLS, `CREATE` in `public` |
+| `opengeoforge_migrator` / `migration_password` | Owns `migrations`, `features`, `rendering`, `api_reference`, `administrative_audit` and `workspace_directory`. Applies DDL and migrations within these schemas. | Superuser, create roles/databases, replication, bypass RLS, `CREATE` in `public` |
 | `opengeoforge_app_writer` / `app_writer_password` | Select reference features/provenance; insert feature input columns, update name/geometry, delete features | DDL, provenance mutation, version assignment, migration history, privilege escalation |
 | `opengeoforge_render_reader` / `render_reader_password` | Select exactly the three `rendering.reference_*` views and PostGIS public metadata | Base feature tables, migration history, all writes including updatable views, DDL, temporary tables, escalation |
 | `opengeoforge_query_reader` / `query_reader_password` | Select exactly the three synthetic-source `api_reference.reference_*` views; read-only default, 2-second statements and 500-ms locks | Base/render tables, writes, DDL/temp, history and escalation |
+| `opengeoforge_workspace_directory` / `workspace_directory_password` | Read workspace records, insert metadata, update metadata and state, append audit events | Assign workspace IDs or versions, delete workspaces, read audit history, access layer data, DDL or grant privileges |
 
-The four non-bootstrap logins are non-superusers with no inherited memberships. `PUBLIC` loses
+The application and migration logins are non-superusers. The workspace directory login
+inherits append access through `opengeoforge_audit_writer`. `PUBLIC` loses
 database connect/temp privileges and `public` schema creation. Application/render accounts
 receive explicit connect and schema usage only. Table, view and function grants are explicit;
 future layers do not become visible automatically. Views use their owner's base-table read
 privileges; no `SECURITY DEFINER` function or arbitrary SQL endpoint is introduced.
 
-PostgreSQL mounts role secrets. The #10 provisioner supplies only the render credential to
-GeoServer; the #13 disposable Gateway mounts only its dedicated query credential.
+PostgreSQL mounts role secrets. The #10 provisioner supplies the render credential to
+GeoServer. The disposable Gateway mounts dedicated credentials for queries and the workspace directory.
 All traffic uses the private network. File-backed secrets are development mounts, not a production vault.
 The roles apply to this database; PostgreSQL system catalogs remain subject to normal
 PostgreSQL visibility. This model is not tenant/row-level isolation.
@@ -57,6 +59,7 @@ PostgreSQL visibility. This model is not tenant/row-level isolation.
 `002_reference_fixture.sql` adds the licensed fixture once. `003_public_reference_queries.sql`
 adds source-filtered public query views and explicit read grants. `004_administrative_audit.sql`
 adds the [administrative audit storage and role grants](administrative-audit.md).
+`005_workspace_directory.sql` creates the [platform directory](../api/workspace-directory.md).
 `scripts/db/migrate.py` uses
 the migration login via authenticated loopback TCP, with `psql -X` and `ON_ERROR_STOP`.
 It needs Python 3.10+ and Docker Compose; PostgreSQL's own client runs inside its pinned image.
@@ -69,7 +72,8 @@ instead of changing an applied file. Git attributes keep SQL line endings at LF 
 are stable across operating systems. Files contain SQL without transaction control; the
 runner owns the transaction. Git/PR review is the trust boundary for executable migrations.
 
-The incremental path is schema `001`, fixture `002`, query publication `003` and audit storage `004`.
+The incremental path is schema `001`, fixture `002`, query publication `003`, audit storage `004`
+and workspace directory `005`.
 
 ```bash
 python3 scripts/db/migrate.py --target 1
@@ -115,7 +119,7 @@ The existing **Development stack / `verify-stack`** job now runs
 `opengeoforge-ci-*` project **and a fresh migration history**; it never resets an existing
 schema. CI checks:
 
-- fresh schema, `001` → `002` → `003` → `004`, parallel reruns and preserved feature/version snapshots
+- fresh schema, `001` → `002` → `003` → `004` → `005`, parallel reruns and preserved feature/version snapshots
 - checksum/downgrade rejection and transactional rollback after deliberately failed DDL;
 - actual password-authenticated role connections, allowed DML/reads and denied writes,
   internal reads, DDL, temp tables and role escalation;

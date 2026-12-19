@@ -16,6 +16,7 @@ public sealed class AdminContextHttpTests(TestTokenIssuer issuer, WebApplication
 {
     private const string ContextPath = "/api/v1/admin/context";
     private const string PlatformRead = "ogf.admin.platform.read";
+    private const string PlatformWrite = "ogf.admin.platform.write";
     private const string WorkspaceRead = "ogf.admin.workspace.read";
     private const string WorkspaceAdminClaim = "ogf_workspace_admin";
 
@@ -41,10 +42,11 @@ public sealed class AdminContextHttpTests(TestTokenIssuer issuer, WebApplication
     }
 
     [Theory]
-    [InlineData(PlatformRead, true)]
-    [InlineData(WorkspaceRead, false)]
-    [InlineData(PlatformRead + " " + WorkspaceRead, true)]
-    public async Task Context_returns_only_explicit_platform_and_workspace_capabilities(string scope, bool canReadPlatform)
+    [InlineData(PlatformRead, true, false)]
+    [InlineData(PlatformWrite, false, true)]
+    [InlineData(WorkspaceRead, false, false)]
+    [InlineData(PlatformRead + " " + PlatformWrite + " " + WorkspaceRead, true, true)]
+    public async Task Context_returns_only_explicit_platform_and_workspace_capabilities(string scope, bool canReadPlatform, bool canWritePlatform)
     {
         await using var host = Secured();
         using var client = host.CreateClient();
@@ -61,7 +63,8 @@ public sealed class AdminContextHttpTests(TestTokenIssuer issuer, WebApplication
         var context = await response.Content.ReadFromJsonAsync<AdminContextResponse>(CancellationToken.None);
         Assert.NotNull(context);
         Assert.Equal(canReadPlatform, context.CanReadPlatform);
-        string[] expectedWorkspaces = scope == PlatformRead ? [] : ["workspace-a", "workspace-b"];
+        Assert.Equal(canWritePlatform, context.CanWritePlatform);
+        string[] expectedWorkspaces = scope.Contains(WorkspaceRead, StringComparison.Ordinal) ? ["workspace-a", "workspace-b"] : [];
         Assert.Equal(expectedWorkspaces, context.WorkspaceIds);
     }
 

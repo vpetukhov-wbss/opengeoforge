@@ -42,6 +42,7 @@ def main() -> None:
     variants = {
         "user": {}, "service": {"sub": "ci-service", "client_id": "ci-client"},
         "platform-admin": {"sub": "ci-platform-admin", "scope": "ogf.admin.platform.read", "ogf_layer": []},
+        "platform-writer": {"sub": "ci-platform-writer", "scope": "ogf.admin.platform.write", "ogf_layer": []},
         "workspace-admin": {"sub": "ci-workspace-admin", "scope": "ogf.admin.workspace.read",
                             "ogf_workspace_admin": ["workspace-a"], "ogf_layer": []},
         "wrong-audience": {"aud": "another-api"},

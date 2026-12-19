@@ -33,16 +33,25 @@ public sealed class OpenApiContractTests(WebApplicationFactory<Program> applicat
         Assert.Equal("bearer", root.GetProperty("components").GetProperty("securitySchemes").GetProperty("Bearer").GetProperty("scheme").GetString());
         foreach (var path in paths.EnumerateObject())
         {
-            foreach (var status in new[] { "401", "403", "429", "504" })
+            foreach (var operation in path.Value.EnumerateObject())
             {
-                Assert.Contains("application/problem+json", path.Value.GetProperty("get").GetProperty("responses").GetProperty(status).GetRawText());
+                foreach (var status in new[] { "401", "403", "429", "504" })
+                {
+                    Assert.Contains("application/problem+json", operation.Value.GetProperty("responses").GetProperty(status).GetRawText());
+                }
             }
         }
-        Assert.Equal(["/api/v1/admin/context", "/api/v1/features/{layerId}", "/api/v1/features/{layerId}/{featureId}", "/api/v1/identify/{layerId}", "/api/v1/layers", "/api/v1/layers/{layerId}"], paths.EnumerateObject().Select(path => path.Name).Order());
+        Assert.Equal([
+            "/api/v1/admin/context", "/api/v1/admin/workspaces", "/api/v1/admin/workspaces/{workspaceId}",
+            "/api/v1/admin/workspaces/{workspaceId}/pause", "/api/v1/admin/workspaces/{workspaceId}/resume",
+            "/api/v1/features/{layerId}", "/api/v1/features/{layerId}/{featureId}",
+            "/api/v1/identify/{layerId}", "/api/v1/layers", "/api/v1/layers/{layerId}"
+        ], paths.EnumerateObject().Select(path => path.Name).Order());
         var adminContext = paths.GetProperty("/api/v1/admin/context").GetProperty("get");
         Assert.Equal("GetAdminContext", adminContext.GetProperty("operationId").GetString());
         Assert.True(adminContext.GetProperty("security")[0].TryGetProperty("Bearer", out _));
         Assert.Contains("AdminContextResponse", adminContext.GetProperty("responses").GetProperty("200").GetRawText());
+        VerifyWorkspaceOperations(paths);
         var list = paths.GetProperty("/api/v1/layers").GetProperty("get");
         var detail = paths.GetProperty("/api/v1/layers/{layerId}").GetProperty("get");
         Assert.Equal("ListLayers", list.GetProperty("operationId").GetString());
@@ -73,7 +82,9 @@ public sealed class OpenApiContractTests(WebApplicationFactory<Program> applicat
         var schemas = root.GetProperty("components").GetProperty("schemas");
         var adminContextProperties = schemas.GetProperty("AdminContextResponse").GetProperty("properties");
         Assert.Equal("boolean", adminContextProperties.GetProperty("canReadPlatform").GetProperty("type").GetString());
+        Assert.Equal("boolean", adminContextProperties.GetProperty("canWritePlatform").GetProperty("type").GetString());
         Assert.Equal("string", adminContextProperties.GetProperty("workspaceIds").GetProperty("items").GetProperty("type").GetString());
+        Assert.Equal(["active", "paused"], schemas.GetProperty("WorkspaceState").GetProperty("enum").EnumerateArray().Select(value => value.GetString()));
         Assert.Equal("integer", schemas.GetProperty("LayerMetadata").GetProperty("properties").GetProperty("dimensions").GetProperty("type").GetString());
         Assert.Equal("number", schemas.GetProperty("LayerBounds").GetProperty("properties").GetProperty("west").GetProperty("type").GetString());
         Assert.Contains("type", schemas.GetProperty("GeoJsonFeature").GetProperty("required").EnumerateArray().Select(value => value.GetString()));
@@ -92,6 +103,33 @@ public sealed class OpenApiContractTests(WebApplicationFactory<Program> applicat
         {
             Assert.DoesNotContain(forbidden, root.GetRawText(), StringComparison.OrdinalIgnoreCase);
         }
+    }
+
+    private static void VerifyWorkspaceOperations(JsonElement paths)
+    {
+        const string directory = "/api/v1/admin/workspaces";
+        const string detail = directory + "/{workspaceId}";
+        foreach (var (path, method, operationId) in new[]
+        {
+            (directory, "get", "ListWorkspaces"), (detail, "get", "GetWorkspace"), (directory, "post", "CreateWorkspace"),
+            (detail, "put", "UpdateWorkspace"), (detail + "/pause", "post", "PauseWorkspace"), (detail + "/resume", "post", "ResumeWorkspace")
+        })
+        {
+            var operation = paths.GetProperty(path).GetProperty(method);
+            Assert.Equal(operationId, operation.GetProperty("operationId").GetString());
+            Assert.True(operation.GetProperty("security")[0].TryGetProperty("Bearer", out _));
+            var responses = operation.GetProperty("responses");
+            Assert.Contains(operationId == "ListWorkspaces" ? "WorkspaceListResponse" : "WorkspaceResponse",
+                responses.GetProperty(operationId == "CreateWorkspace" ? "201" : "200").GetRawText());
+            if (method != "get")
+            {
+                Assert.Contains("application/json", operation.GetProperty("requestBody").GetRawText());
+                Assert.Contains("application/problem+json", responses.GetProperty("409").GetRawText());
+            }
+        }
+        var parameters = paths.GetProperty(directory).GetProperty("get").GetProperty("parameters").EnumerateArray();
+        var limit = parameters.Single(parameter => parameter.GetProperty("name").GetString() == "limit");
+        Assert.Equal(100, limit.GetProperty("schema").GetProperty("maximum").GetInt32());
     }
 
     [Fact]

@@ -6,17 +6,19 @@ internal sealed class AdminAuditActorRule : IValidationRule<AdminAuditEvent>
 {
     public string ErrorMessage => "An audit event requires a bounded HTTPS issuer and a non-blank actor subject.";
 
-    public bool IsSatisfiedBy(AdminAuditEvent value) =>
-        value.ActorIssuer is { Length: >= 1 and <= 1024 }
-        && !value.ActorIssuer.Any(char.IsWhiteSpace)
-        && !value.ActorIssuer.Any(char.IsControl)
-        && !value.ActorIssuer.Contains('@')
-        && !value.ActorIssuer.Contains('?')
-        && !value.ActorIssuer.Contains('#')
-        && Uri.TryCreate(value.ActorIssuer, UriKind.Absolute, out var issuer)
-        && issuer.Scheme == Uri.UriSchemeHttps
-        && issuer.IsWellFormedOriginalString()
-        && value.ActorSubject is { Length: >= 1 and <= 256 }
-        && !string.IsNullOrWhiteSpace(value.ActorSubject)
-        && !value.ActorSubject.Any(char.IsControl);
+    public bool IsSatisfiedBy(AdminAuditEvent value) => IsValid(value.ActorIssuer, value.ActorSubject);
+
+    internal static bool IsValid(string? issuer, string? subject) =>
+        issuer is { Length: >= 1 and <= 1024 }
+        && !issuer.Any(char.IsWhiteSpace)
+        && !issuer.Any(char.IsControl)
+        && !issuer.Contains('@')
+        && !issuer.Contains('?')
+        && !issuer.Contains('#')
+        && Uri.TryCreate(issuer, UriKind.Absolute, out var issuerUri)
+        && issuerUri.Scheme == Uri.UriSchemeHttps
+        && issuerUri.IsWellFormedOriginalString()
+        && subject is { Length: >= 1 and <= 256 }
+        && !string.IsNullOrWhiteSpace(subject)
+        && !subject.Any(char.IsControl);
 }

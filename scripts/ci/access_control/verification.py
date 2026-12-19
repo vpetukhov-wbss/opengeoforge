@@ -10,8 +10,9 @@ from .http_probe import request
 def verify_admin_context(compose: list[str]) -> dict[str, int]:
     path = "/api/v1/admin/context"
     expected_contexts = {
-        "platform-admin": {"canReadPlatform": True, "workspaceIds": []},
-        "workspace-admin": {"canReadPlatform": False, "workspaceIds": ["workspace-a"]},
+        "platform-admin": {"canReadPlatform": True, "canWritePlatform": False, "workspaceIds": []},
+        "platform-writer": {"canReadPlatform": False, "canWritePlatform": True, "workspaceIds": []},
+        "workspace-admin": {"canReadPlatform": False, "canWritePlatform": False, "workspaceIds": ["workspace-a"]},
     }
     evidence = {}
     for token, expected in expected_contexts.items():
@@ -59,6 +60,14 @@ def verify(compose: list[str]) -> dict:
         status, _, _ = request(compose, path, "no-query-scope")
         assert status == 403
     evidence["adminContext"] = verify_admin_context(compose)
+    directory_statuses = {}
+    for token, expected in (("platform-admin", 200), ("platform-writer", 403), ("workspace-admin", 403), (None, 401)):
+        status, headers, body = request(compose, "/api/v1/admin/workspaces", token)
+        assert status == expected and headers["cache-control"].strip() == "no-store"
+        if expected == 200:
+            assert json.loads(body) == {"workspaces": [], "nextCursor": None}
+        directory_statuses[token or "missing"] = status
+    evidence["workspaceDirectory"] = directory_statuses
     # A token bucket permits an initial burst and replenishes during transport time.
     started = time.monotonic()
     with ThreadPoolExecutor(max_workers=8) as pool:
