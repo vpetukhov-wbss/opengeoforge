@@ -64,9 +64,12 @@ list. `permissions` in catalogue metadata intersects configured capabilities wit
 caller's scopes/grants; `delivery` continues to describe configured publication. Those
 flags do not replace endpoint authorization. A feature UUID, alternative feature route,
 admin role, query parameter or client-supplied tenant header cannot grant layer access.
-Unknown/unpublished catalogue/feature layers give 404 only after the caller passes access checks; a caller
-without the exact grant receives 403 without proving the layer exists.
-WMS instead applies its publication allowlist with 400 after authorization. A missing or
+In reference-only deployments an unknown layer gives 404 after applicable access checks.
+With the workspace directory enabled, secured non-reference layer requests use the live
+[workspace authorization policy](workspace-membership.md). An unknown or unauthorized
+workspace layer receives the same 403 for an authenticated caller.
+
+WMS applies its publication allowlist with 400 after authorization. A missing or
 duplicate `LAYERS` cannot identify an authorized resource and fails closed before WMS
 parameter validation (401 in anonymous reference mode; 403 for authenticated callers).
 
@@ -81,6 +84,31 @@ Mapped routes without operation metadata fail closed through the fallback policy
 and the public OpenAPI document explicitly allow anonymous access and contain no identity
 configuration. Unmapped routes and framework method rejections retain 404/405. OpenAPI
 advertises HTTP bearer authentication, with a document security requirement in secured mode.
+
+## Administrative access context
+
+`GET /api/v1/admin/context` returns `AdminContextResponse` for the current authenticated
+caller in a secured deployment. The operation declares bearer authentication in OpenAPI
+in both deployment modes.
+
+| Response field | Source |
+| --- | --- |
+| `canReadPlatform` | The exact `ogf.admin.platform.read` scope |
+| `canWritePlatform` | The exact `ogf.admin.platform.write` scope with an auditable issuer and subject |
+| `canDelegatePlatform` | The exact `ogf.admin.platform.delegate` scope with an auditable issuer and subject |
+| `workspaceIds` | Up to 64 current active Workspace Administrator assignments with `ogf.admin.workspace.read` when the directory is enabled |
+
+Directory-enabled deployments resolve exact issuer and subject assignments from
+PostgreSQL. A caller with only a workspace read scope and no current assignment receives
+403. When the directory is disabled, the reference profile can still return up to 64
+validated signed `ogf_workspace_admin` claims as context hints. If a deployment tenant is
+configured, the token must match it.
+
+The panels can use the response to show the appropriate navigation. Workspace existence,
+current membership and resource access are checked by the corresponding administration
+operations as those contracts are added. The [platform workspace directory](workspace-directory.md)
+requires the exact read or write scope for each operation. Layer access requires its own scopes and
+grants. Successful and denied responses use `Cache-Control: no-store`.
 
 ## Admission, deadlines and CORS
 
@@ -119,14 +147,14 @@ The host owns and disposes both the chain and all inner partition limiters at sh
 
 AllowedOrigins is empty by default. Configure canonical exact HTTPS origins (HTTP loopback
 is allowed for local clients), with no wildcard, trailing slash, path, credentials, query
-or fragment. Allowed cross-origin requests use GET and Authorization/Content-Type headers;
-Retry-After and WWW-Authenticate are exposed. Cookies/credentialed CORS are not enabled.
+or fragment. Allowed cross-origin requests use GET, POST, PUT or DELETE and Authorization/Content-Type headers.
+Retry-After, WWW-Authenticate and Location are exposed. The browser sends bearer authorization without cookies.
 CORS is a browser response policy, not an access grant for server clients.
 
 | Status | Type suffix under `urn:opengeoforge:problem:` | Meaning |
 | --- | --- | --- |
 | 401 | `authentication-required` | Missing/invalid token; `WWW-Authenticate: Bearer` |
-| 403 | `access-denied` | Valid identity lacks operation, layer or deployment tenant permission |
+| 403 | `access-denied` | Valid identity lacks operation, resource or deployment tenant permission |
 | 429 | `request-budget-exceeded` | Rate/concurrency admission failed; `Retry-After` seconds |
 | 504 | `request-timeout` | Endpoint deadline observed; database deadlines retain `feature-query-timeout` |
 
@@ -145,7 +173,8 @@ The disposable Development stack CI enables pinned-key access on the real non-ro
 and retains existing PostGIS geometry/query checks. OpenSSL creates an ephemeral RSA key;
 only public JWKS is mounted, the signing key is deleted, and bearer headers enter curl by
 stdin. Tokens stay in ignored private directories and are not uploaded. Sanitized
-`artifacts/access-control/evidence.json` records actual user/service, 401/403 and 429 checks.
+`artifacts/access-control/evidence.json` records actual user/service access, administrative
+context, 401/403 and 429 checks.
 The CI job and current PR checks are the evidence of execution, not this document alone.
 
 There is no database migration. Roll back to a previously validated **secured** image and

@@ -14,7 +14,7 @@ internal static class GetMapEndpoint
         .WithGroupName("v1").WithTags("WMS").WithName("GetWmsMap")
         .WithSummary("Render one approved reference layer as a bounded PNG")
         .WithDescription("GetMap, WMS 1.1.1/1.3.0, EPSG:4326/3857. Requires ogf.maps.read and the exact LAYERS grant in secured mode. Geographic axis order follows version. No-store; only named reference styles; no vendor filters or arbitrary upstreams.")
-        .WithLayerAccess(LayerOperation.Render, "LAYERS")
+        .WithLayerAccess(LayerOperation.Render, layerQueryParameter: "LAYERS")
         .Produces(StatusCodes.Status200OK, contentType: "image/png")
         .ProducesValidationProblem().ProducesProblem(StatusCodes.Status500InternalServerError)
         .ProducesProblem(StatusCodes.Status502BadGateway).ProducesProblem(StatusCodes.Status503ServiceUnavailable);

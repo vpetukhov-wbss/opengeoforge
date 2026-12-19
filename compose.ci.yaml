@@ -14,6 +14,10 @@ services:
       FeatureQueries__Host: postgres
       FeatureQueries__UseTls: 'false' # Isolated disposable Compose network only.
       FeatureQueries__PasswordFile: /run/secrets/query_reader_password
+      WorkspaceDirectory__Enabled: 'true'
+      WorkspaceDirectory__Host: postgres
+      WorkspaceDirectory__UseTls: 'false' # Isolated disposable Compose network only.
+      WorkspaceDirectory__PasswordFile: /run/secrets/workspace_directory_password
       AccessControl__Enabled: 'true'
       AccessControl__Issuer: https://opengeoforge-ci.invalid
       AccessControl__Audience: opengeoforge-ci
@@ -24,6 +28,7 @@ services:
       Wms__AllowInsecureHttp: 'true' # Isolated disposable network; production uses HTTPS.
     secrets:
       - query_reader_password
+      - workspace_directory_password
       - auth_public_jwks
     networks: [private]
     depends_on:

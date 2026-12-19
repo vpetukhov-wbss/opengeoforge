@@ -80,7 +80,8 @@ def main() -> None:
     get(base, 401, None)
     for token in ("no-layer", "no-map-scope", "wrong-tenant"):
         get(base, 403, token)
-    for key, value in (("LAYERS", "unpublished"), ("STYLES", "unknown"), ("SRS", "EPSG:27700"),
+    get(base | {"LAYERS": "unpublished"}, 403)
+    for key, value in (("STYLES", "unknown"), ("SRS", "EPSG:27700"),
                        ("WIDTH", 2049), ("FORMAT", "image/svg+xml"), ("REQUEST", "GetCapabilities"),
                        ("CQL_FILTER", "INCLUDE"), ("url", "http://169.254.169.254/"), ("SLD", "https://untrusted.invalid/a.sld")):
         get(base | {key: value}, 400)

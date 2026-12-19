@@ -14,8 +14,9 @@ python3 scripts/ci/verify-geoserver.py
 python3 scripts/ci/verify-geowebcache.py
 compose=(docker compose --file compose.yaml --file compose.ci.yaml)
 "${compose[@]}" config --quiet
-# Compose file-backed secrets preserve host permissions. The parent stays 0700; only this ephemeral query secret is readable by the non-root container.
-chmod 0444 .local/development/secrets/query_reader_password
+# Compose file-backed secrets preserve host permissions. Make only the ephemeral Gateway
+# secrets readable by its non-root container. The host parent directory stays private.
+chmod 0444 .local/development/secrets/{query_reader_password,workspace_directory_password}
 "${compose[@]}" build gateway
 "${compose[@]}" up --detach --wait --wait-timeout 300
 

@@ -64,11 +64,32 @@ def verify_catalogue(compose: list[str]) -> None:
         if layer["delivery"] != {"geoJson": True, "wms": True, "wmts": False, "mvt": False}:
             raise SystemExit(f"Unexpected public delivery advertised for {layer_id}.")
     document = private_json(compose, "/openapi/v1.json")
+    workspace_path = "/api/v1/admin/workspaces/{workspaceId}"
+    layer_path = workspace_path + "/layers/{layerId}"
+    bearer_operations = {
+        "/api/v1/admin/context": ("get",),
+        workspace_path + "/members": ("get", "post"),
+        workspace_path + "/members/{memberId}": ("delete",),
+        workspace_path + "/layers": ("get", "post"),
+        layer_path: ("get", "put"),
+        layer_path + "/grants": ("get",),
+        layer_path + "/grants/{memberId}/{operation}": ("put", "delete"),
+        layer_path + "/publish": ("post",),
+        layer_path + "/withdraw": ("post",),
+        "/api/v1/workspaces/{workspaceId}/layers": ("get",),
+        "/api/v1/workspace-layers/{layerId}/permissions": ("get",),
+    }
     if document["info"]["version"] != "v1" or set(document["paths"]) != {
+        "/api/v1/admin/workspaces", workspace_path, workspace_path + "/pause", workspace_path + "/resume",
         "/api/v1/layers", "/api/v1/layers/{layerId}",
-        "/api/v1/features/{layerId}", "/api/v1/features/{layerId}/{featureId}", "/api/v1/identify/{layerId}", "/maps/wms"
+        "/api/v1/features/{layerId}", "/api/v1/features/{layerId}/{featureId}", "/api/v1/identify/{layerId}", "/maps/wms",
+        *bearer_operations,
     }:
         raise SystemExit("The real Gateway did not publish the bounded v1 OpenAPI contract.")
+    for path, methods in bearer_operations.items():
+        for method in methods:
+            if document["paths"][path].get(method, {}).get("security") != [{"Bearer": []}]:
+                raise SystemExit(f"The real Gateway did not publish the bearer requirement for {method.upper()} {path}.")
     print("Private catalogue contracts passed: public IDs, details, CRS, actual PostGIS bounds/geometry/provenance and versioned OpenAPI; no frontend.")
 
 

@@ -1,6 +1,7 @@
 using GeoGateway.Api.Features.AccessControl;
 using GeoGateway.Api.Features.AccessControl.Authorization;
 using GeoGateway.Api.Features.AccessControl.Configuration;
+using GeoGateway.Api.Features.Administration;
 using GeoGateway.Api.Features.Catalog;
 using GeoGateway.Api.Features.FeatureQueries.Configuration;
 using GeoGateway.Api.Infrastructure.Http;
@@ -24,6 +25,7 @@ internal static class AccessProbeHost
         builder.Services.AddSingleton<PublishedLayerCatalog>();
         builder.Services.AddPublicApi();
         builder.Services.AddAccessControl();
+        builder.Services.AddAdministration();
         builder.Services.Configure<AccessControlOptions>(options =>
         {
             options.Enabled = true;
