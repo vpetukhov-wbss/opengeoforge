@@ -36,4 +36,6 @@ test "$srid" = 4326
 # Use existing private containers as HTTP clients: no host ports or Docker socket.
 python3 scripts/ci/verify-gateway.py
 python3 scripts/ci/verify-feature-queries.py
+python3 scripts/ci/verify-wms-gateway.py
+bash scripts/ci/verify-browser-map.sh
 echo 'CI private deployment: PostGIS spatial query and non-root Gateway HTTP contracts passed.'

@@ -1,18 +1,19 @@
 using GeoGateway.Api.Features.FeatureQueries.Configuration;
+using GeoGateway.Api.Features.Wms.Configuration;
 using Microsoft.Extensions.Options;
 using OpenGeoForge.Contracts.Catalog.Models;
 
 namespace GeoGateway.Api.Features.Catalog;
 
-internal sealed class PublishedLayerCatalog(IOptions<FeatureQueryOptions> options)
+internal sealed class PublishedLayerCatalog(IOptions<FeatureQueryOptions> options, IOptions<WmsOptions> wms)
 {
     // Explicit publication decisions, not a scan of private database or GeoServer names.
-    private readonly IReadOnlyList<LayerMetadata> layers = CreateLayers(options.Value.Enabled);
+    private readonly IReadOnlyList<LayerMetadata> layers = CreateLayers(queriesEnabled: options.Value.Enabled, wmsEnabled: wms.Value.Enabled);
 
-    private static IReadOnlyList<LayerMetadata> CreateLayers(bool queriesEnabled)
+    private static IReadOnlyList<LayerMetadata> CreateLayers(bool queriesEnabled, bool wmsEnabled)
     {
-        var delivery = MetadataOnlyDelivery with { GeoJson = queriesEnabled };
-        var permissions = PublicMetadataPermissions with { Query = queriesEnabled };
+        var delivery = MetadataOnlyDelivery with { GeoJson = queriesEnabled, Wms = wmsEnabled };
+        var permissions = PublicMetadataPermissions with { Query = queriesEnabled, Render = wmsEnabled };
         return Array.AsReadOnly<LayerMetadata>([
         new()
         {

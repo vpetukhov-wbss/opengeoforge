@@ -2,8 +2,8 @@
 
 Issue #14 implements `Features/AccessControl` and [ADR 005](../architecture/decisions/005_layer-access-control.md).
 The headless Gateway validates signed access tokens itself. Its catalogue, feature list,
-feature detail and identify routes use one layer policy. The same `WithLayerAccess`
-convention is available for future map routes; map delivery remains #15/#17. No browser,
+feature detail, identify and [WMS GetMap](wms.md) routes use one layer policy. WMS uses
+`WithLayerAccess(Render, "LAYERS")` to select one exact query-layer grant. WMTS/MVT remain #17. No browser,
 API-key issuer, login endpoint or identity-provider administration is included.
 
 ## Deployment modes
@@ -55,7 +55,7 @@ tenant-bound deployment, `tenant_id="tenant-a"`. These are claim examples, not b
 | Catalogue list | `ogf.layers.read` | Only return entries with an exact `ogf_layer` grant |
 | Catalogue detail | `ogf.layers.read` | Exact grant for route `layerId` |
 | Feature list/detail/identify | `ogf.features.read` | Exact grant for route `layerId` |
-| Future map rendering | `ogf.maps.read` | Same policy, exact grant; no map routes implemented here |
+| WMS GetMap | `ogf.maps.read` | Exact grant for the single `LAYERS` value; rendering also requires Wms opt-in |
 | Future edits | `ogf.features.write` | Same policy foundation; no edit routes implemented here |
 
 Scope names and public layer IDs are case-sensitive. Scopes are space-delimited; wildcard
@@ -68,6 +68,10 @@ In reference-only deployments an unknown layer gives 404 after applicable access
 With the workspace directory enabled, secured non-reference layer requests use the live
 [workspace authorization policy](workspace-membership.md). An unknown or unauthorized
 workspace layer receives the same 403 for an authenticated caller.
+
+WMS applies its publication allowlist with 400 after authorization. A missing or
+duplicate `LAYERS` cannot identify an authorized resource and fails closed before WMS
+parameter validation (401 in anonymous reference mode; 403 for authenticated callers).
 
 When TenantId is set, every application request requires a signed `tenant_id` equal to it.
 Missing/wrong tenant returns 403; headers and query strings cannot override it. This is
@@ -162,8 +166,8 @@ Errors use `application/problem+json`, `Cache-Control: no-store`, path-only `ins
 The backend tests use real RS256 signatures and JwtBearer validation, including a controlled
 OIDC discovery/JWKS HTTP transport, user/service clients, wrong audience/issuer/signature,
 expired/future/missing-expiration tokens, scopes, tenants, exact routes, fallback, CORS,
-startup validation, rate/concurrency and cancellation/recovery. Test-only map probes exercise
-Render policy without claiming a deployed WMS/WMTS/MVT endpoint.
+startup validation, rate/concurrency and cancellation/recovery. WMS tests and disposable
+stack acceptance exercise the actual GetMap route with this Render policy; WMTS/MVT remain separate work.
 
 The disposable Development stack CI enables pinned-key access on the real non-root Gateway
 and retains existing PostGIS geometry/query checks. OpenSSL creates an ephemeral RSA key;

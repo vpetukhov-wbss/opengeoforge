@@ -35,7 +35,7 @@ internal sealed class LayerAccessHandler(IOptions<AccessControlOptions> options,
                 resource = new()
                 {
                     Operation = metadata.Operation,
-                    LayerId = http.Request.RouteValues["layerId"]?.ToString(),
+                    LayerId = ReadLayer(http, metadata),
                     WorkspaceOnly = metadata.WorkspaceOnly,
                     CancellationToken = http.RequestAborted
                 };
@@ -86,5 +86,11 @@ internal sealed class LayerAccessHandler(IOptions<AccessControlOptions> options,
         {
             return null; // A missing grant and unavailable authorization data both fail closed.
         }
+    }
+
+    private static string? ReadLayer(HttpContext context, LayerAccessMetadata metadata)
+    {
+        if (metadata.LayerQueryParameter is not { } parameter) return context.Request.RouteValues["layerId"]?.ToString();
+        return context.Request.Query.TryGetValue(parameter, out var values) && values.Count == 1 ? values[0] : null;
     }
 }
