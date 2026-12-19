@@ -59,9 +59,8 @@ problems return bounded errors without connection or identity-provider diagnosti
 
 Apply migration `006` before using the membership API with the directory enabled. The
 directory role can maintain members and grants and read the private layer ownership
-registry. The migration owner owns layer registration until the publication work in
-[#66](https://github.com/vpetukhov-wbss/opengeoforge/issues/66). The registry records a
-layer's stable ID and owning workspace. It does not publish private geometry, tiles or edits.
+registry. The registry records a layer's stable ID and owning workspace. The
+[workspace catalogue](workspace-layer-catalog.md) adds controlled registration and metadata publication.
 
 The current [administrative context](access-control.md#administrative-access-context)
 includes platform delegation and up to 64 current active Workspace Administrator

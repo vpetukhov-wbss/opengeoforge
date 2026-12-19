@@ -43,12 +43,15 @@ public sealed class OpenApiContractTests(WebApplicationFactory<Program> applicat
         }
         Assert.Equal([
             "/api/v1/admin/context", "/api/v1/admin/workspaces", "/api/v1/admin/workspaces/{workspaceId}",
+            "/api/v1/admin/workspaces/{workspaceId}/layers", "/api/v1/admin/workspaces/{workspaceId}/layers/{layerId}",
             "/api/v1/admin/workspaces/{workspaceId}/layers/{layerId}/grants",
             "/api/v1/admin/workspaces/{workspaceId}/layers/{layerId}/grants/{memberId}/{operation}",
+            "/api/v1/admin/workspaces/{workspaceId}/layers/{layerId}/publish", "/api/v1/admin/workspaces/{workspaceId}/layers/{layerId}/withdraw",
             "/api/v1/admin/workspaces/{workspaceId}/members", "/api/v1/admin/workspaces/{workspaceId}/members/{memberId}",
             "/api/v1/admin/workspaces/{workspaceId}/pause", "/api/v1/admin/workspaces/{workspaceId}/resume",
             "/api/v1/features/{layerId}", "/api/v1/features/{layerId}/{featureId}",
-            "/api/v1/identify/{layerId}", "/api/v1/layers", "/api/v1/layers/{layerId}", "/api/v1/workspace-layers/{layerId}/permissions"
+            "/api/v1/identify/{layerId}", "/api/v1/layers", "/api/v1/layers/{layerId}", "/api/v1/workspace-layers/{layerId}/permissions",
+            "/api/v1/workspaces/{workspaceId}/layers"
         ], paths.EnumerateObject().Select(path => path.Name).Order());
         var adminContext = paths.GetProperty("/api/v1/admin/context").GetProperty("get");
         Assert.Equal("GetAdminContext", adminContext.GetProperty("operationId").GetString());
@@ -56,6 +59,7 @@ public sealed class OpenApiContractTests(WebApplicationFactory<Program> applicat
         Assert.Contains("AdminContextResponse", adminContext.GetProperty("responses").GetProperty("200").GetRawText());
         VerifyWorkspaceOperations(paths);
         VerifyWorkspaceMembershipOperations(paths);
+        VerifyWorkspaceLayerOperations(paths);
         var list = paths.GetProperty("/api/v1/layers").GetProperty("get");
         var detail = paths.GetProperty("/api/v1/layers/{layerId}").GetProperty("get");
         Assert.Equal("ListLayers", list.GetProperty("operationId").GetString());
@@ -91,6 +95,7 @@ public sealed class OpenApiContractTests(WebApplicationFactory<Program> applicat
         Assert.Equal("string", adminContextProperties.GetProperty("workspaceIds").GetProperty("items").GetProperty("type").GetString());
         Assert.Equal(["active", "paused"], schemas.GetProperty("WorkspaceState").GetProperty("enum").EnumerateArray().Select(value => value.GetString()));
         Assert.Equal(["member", "administrator"], schemas.GetProperty("WorkspaceMemberRole").GetProperty("enum").EnumerateArray().Select(value => value.GetString()));
+        Assert.Equal(["draft", "published"], schemas.GetProperty("WorkspaceLayerPublicationState").GetProperty("enum").EnumerateArray().Select(value => value.GetString()));
         Assert.Equal("integer", schemas.GetProperty("LayerMetadata").GetProperty("properties").GetProperty("dimensions").GetProperty("type").GetString());
         Assert.Equal("number", schemas.GetProperty("LayerBounds").GetProperty("properties").GetProperty("west").GetProperty("type").GetString());
         Assert.Contains("type", schemas.GetProperty("GeoJsonFeature").GetProperty("required").EnumerateArray().Select(value => value.GetString()));
@@ -162,6 +167,32 @@ public sealed class OpenApiContractTests(WebApplicationFactory<Program> applicat
             if (method == "post")
             {
                 Assert.Contains("CreateWorkspaceMemberRequest", operation.GetProperty("requestBody").GetRawText());
+            }
+        }
+    }
+
+    private static void VerifyWorkspaceLayerOperations(JsonElement paths)
+    {
+        const string catalogue = "/api/v1/admin/workspaces/{workspaceId}/layers";
+        const string layer = catalogue + "/{layerId}";
+        foreach (var (path, method, operationId, status) in new[]
+        {
+            (catalogue, "get", "ListWorkspaceLayers", "200"),
+            (catalogue, "post", "RegisterWorkspaceLayer", "201"),
+            (layer, "get", "GetWorkspaceLayer", "200"),
+            (layer, "put", "UpdateWorkspaceLayer", "200"),
+            (layer + "/publish", "post", "PublishWorkspaceLayer", "200"),
+            (layer + "/withdraw", "post", "WithdrawWorkspaceLayer", "200"),
+            ("/api/v1/workspaces/{workspaceId}/layers", "get", "ListPublishedWorkspaceLayers", "200")
+        })
+        {
+            var operation = paths.GetProperty(path).GetProperty(method);
+            Assert.Equal(operationId, operation.GetProperty("operationId").GetString());
+            Assert.True(operation.GetProperty("security")[0].TryGetProperty("Bearer", out _));
+            Assert.True(operation.GetProperty("responses").TryGetProperty(status, out _));
+            if (method != "get")
+            {
+                Assert.Contains("application/json", operation.GetProperty("requestBody").GetRawText());
             }
         }
     }
