@@ -14,6 +14,9 @@ internal sealed class WorkspaceDirectoryStore : IAsyncDisposable
 
     internal bool Enabled => dataSource is not null;
 
+    internal ValueTask<NpgsqlConnection> OpenConnectionAsync(CancellationToken cancellationToken) =>
+        DataSource.OpenConnectionAsync(cancellationToken);
+
     public WorkspaceDirectoryStore(IOptions<WorkspaceDirectoryOptions> options)
     {
         var configuration = options.Value;

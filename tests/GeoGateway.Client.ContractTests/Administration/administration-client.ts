@@ -19,3 +19,21 @@ for (const result of [directory, create]) {
         throw new Error("The generated workspace directory client did not receive a typed bearer challenge.");
     }
 }
+
+const workspaceId = "8fdb8457-d8bd-495f-80d5-35ca3a85e3ba";
+const memberId = "43bfba8f-ffde-45f0-a575-f799bcea87ed";
+const member = await client.POST("/api/v1/admin/workspaces/{workspaceId}/members", {
+    params: { path: { workspaceId } },
+    body: { issuer: "https://issuer.example.invalid", subject: "synthetic-member", role: "administrator" },
+});
+const grant = await client.PUT("/api/v1/admin/workspaces/{workspaceId}/layers/{layerId}/grants/{memberId}/{operation}", {
+    params: { path: { workspaceId, layerId: "workspace-layer", memberId, operation: "discover" } },
+});
+const effective = await client.GET("/api/v1/workspace-layers/{layerId}/permissions", {
+    params: { path: { layerId: "workspace-layer" } },
+});
+for (const result of [member, grant, effective]) {
+    if (result.response.status !== 401 || result.error?.type !== "urn:opengeoforge:problem:authentication-required") {
+        throw new Error("The generated workspace membership client did not receive a typed bearer challenge.");
+    }
+}

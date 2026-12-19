@@ -2,7 +2,7 @@ using System.ComponentModel;
 
 namespace OpenGeoForge.Contracts.Catalog.Models;
 
-[Description("Effective permissions for this response. Only anonymous reference-metadata discovery is currently available.")]
+[Description("Explicit discovery, query, rendering and edit permissions for a layer.")]
 public sealed record LayerPermissions
 {
     public required bool Discover { get; init; }

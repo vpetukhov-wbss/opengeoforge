@@ -12,6 +12,7 @@ internal static class PlatformAdminAccess
 {
     internal const string ReadScope = "ogf.admin.platform.read";
     internal const string WriteScope = "ogf.admin.platform.write";
+    internal const string DelegateScope = "ogf.admin.platform.delegate";
 
     internal static void Require(AuthorizationPolicyBuilder policy, string scope) => policy
         .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme)
@@ -25,5 +26,5 @@ internal static class PlatformAdminAccess
 
     internal static bool HasScope(ClaimsPrincipal caller, string scope) =>
         RequiredScopeRule.HasScope(caller, scope) &&
-        (scope != WriteScope || AdminAuditActorRule.IsValid(caller.FindFirstValue("iss"), caller.FindFirstValue("sub")));
+        (scope is not (WriteScope or DelegateScope) || AdminAuditActorRule.IsValid(caller.FindFirstValue("iss"), caller.FindFirstValue("sub")));
 }

@@ -38,7 +38,7 @@ delete volumes. Do not reuse this development bootstrap against a production clu
 | `opengeoforge_app_writer` / `app_writer_password` | Select reference features/provenance; insert feature input columns, update name/geometry, delete features | DDL, provenance mutation, version assignment, migration history, privilege escalation |
 | `opengeoforge_render_reader` / `render_reader_password` | Select exactly the three `rendering.reference_*` views and PostGIS public metadata | Base feature tables, migration history, all writes including updatable views, DDL, temporary tables, escalation |
 | `opengeoforge_query_reader` / `query_reader_password` | Select exactly the three synthetic-source `api_reference.reference_*` views; read-only default, 2-second statements and 500-ms locks | Base/render tables, writes, DDL/temp, history and escalation |
-| `opengeoforge_workspace_directory` / `workspace_directory_password` | Read workspace records, insert metadata, update metadata and state, append audit events | Assign workspace IDs or versions, delete workspaces, read audit history, access layer data, DDL or grant privileges |
+| `opengeoforge_workspace_directory` / `workspace_directory_password` | Read workspace records, insert metadata, update metadata and state, maintain members and layer grants, read the layer ownership registry, append audit events | Assign workspace IDs or versions, delete workspaces, change layer ownership, read audit history, access layer data, DDL or grant database privileges |
 
 The application and migration logins are non-superusers. The workspace directory login
 inherits append access through `opengeoforge_audit_writer`. `PUBLIC` loses
@@ -60,6 +60,7 @@ PostgreSQL visibility. This model is not tenant/row-level isolation.
 adds source-filtered public query views and explicit read grants. `004_administrative_audit.sql`
 adds the [administrative audit storage and role grants](administrative-audit.md).
 `005_workspace_directory.sql` creates the [platform directory](../api/workspace-directory.md).
+`006_workspace_membership.sql` adds [workspace membership and layer grants](../api/workspace-membership.md).
 `scripts/db/migrate.py` uses
 the migration login via authenticated loopback TCP, with `psql -X` and `ON_ERROR_STOP`.
 It needs Python 3.10+ and Docker Compose; PostgreSQL's own client runs inside its pinned image.
@@ -73,7 +74,7 @@ are stable across operating systems. Files contain SQL without transaction contr
 runner owns the transaction. Git/PR review is the trust boundary for executable migrations.
 
 The incremental path is schema `001`, fixture `002`, query publication `003`, audit storage `004`
-and workspace directory `005`.
+workspace directory `005` and workspace membership `006`.
 
 ```bash
 python3 scripts/db/migrate.py --target 1
@@ -119,7 +120,7 @@ The existing **Development stack / `verify-stack`** job now runs
 `opengeoforge-ci-*` project **and a fresh migration history**; it never resets an existing
 schema. CI checks:
 
-- fresh schema, `001` → `002` → `003` → `004` → `005`, parallel reruns and preserved feature/version snapshots
+- fresh schema, `001` → `002` → `003` → `004` → `005` → `006`, parallel reruns and preserved feature/version snapshots
 - checksum/downgrade rejection and transactional rollback after deliberately failed DDL;
 - actual password-authenticated role connections, allowed DML/reads and denied writes,
   internal reads, DDL, temp tables and role escalation;

@@ -81,7 +81,6 @@ through [administrative audit](../development/administrative-audit.md). The reso
 workspace fields in each event use the permanent workspace ID. The actor comes from the
 verified issuer and subject. Slugs and descriptive text stay in the directory.
 
-Lifecycle changes apply to the directory record. Workspace membership and layer access
-are specified in [#65](https://github.com/vpetukhov-wbss/opengeoforge/issues/65), and layer
-administration and publication in [#66](https://github.com/vpetukhov-wbss/opengeoforge/issues/66).
+Lifecycle changes update the active state used by [workspace membership and layer access](workspace-membership.md).
+Layer administration and publication are tracked in [#66](https://github.com/vpetukhov-wbss/opengeoforge/issues/66).
 This directory shares no storage or cache ownership with the curated reference layers.
