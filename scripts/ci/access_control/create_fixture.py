@@ -41,6 +41,9 @@ def main() -> None:
             "ogf_layer": ["reference-points", "reference-lines", "reference-polygons", "unpublished"]}
     variants = {
         "user": {}, "service": {"sub": "ci-service", "client_id": "ci-client"},
+        "platform-admin": {"sub": "ci-platform-admin", "scope": "ogf.admin.platform.read", "ogf_layer": []},
+        "workspace-admin": {"sub": "ci-workspace-admin", "scope": "ogf.admin.workspace.read",
+                            "ogf_workspace_admin": ["workspace-a"], "ogf_layer": []},
         "wrong-audience": {"aud": "another-api"},
         "expired": {"iat": now - 7200, "nbf": now - 7200, "exp": now - 3600},
         "wrong-tenant": {"tenant_id": "another-tenant"},

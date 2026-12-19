@@ -1,6 +1,7 @@
 using GeoGateway.Api.Configuration;
 using GeoGateway.Api.Configuration.Rules;
 using GeoGateway.Api.Features.AccessControl;
+using GeoGateway.Api.Features.Administration;
 using GeoGateway.Api.Features.Catalog;
 using GeoGateway.Api.Features.Catalog.Permissions;
 using GeoGateway.Api.Features.FeatureQueries;
@@ -33,6 +34,7 @@ var app = builder.Build();
 app.UsePublicApiErrors();
 app.UseAccessControl();
 app.MapHealthEndpoints();
+app.MapAdministrationEndpoints();
 app.MapCatalogEndpoints();
 app.MapFeatureQueries();
 app.MapPublicOpenApi();

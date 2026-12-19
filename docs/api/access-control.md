@@ -79,6 +79,29 @@ and the public OpenAPI document explicitly allow anonymous access and contain no
 configuration. Unmapped routes and framework method rejections retain 404/405. OpenAPI
 advertises HTTP bearer authentication, with a document security requirement in secured mode.
 
+## Administrative access context
+
+`GET /api/v1/admin/context` returns `AdminContextResponse` for the current authenticated
+caller in a secured deployment. The operation declares bearer authentication in OpenAPI
+in both deployment modes.
+
+| Response field | Source |
+| --- | --- |
+| `canReadPlatform` | The exact `ogf.admin.platform.read` scope |
+| `workspaceIds` | Exact `ogf_workspace_admin` claims, with the `ogf.admin.workspace.read` scope |
+
+Provision workspace grants in the trusted identity provider. A workspace ID contains
+1–64 lowercase ASCII letters or digits, with optional single separating hyphens. The
+Gateway accepts at most 64 signed workspace grants. The response sorts and de-duplicates
+the IDs. It returns 403 when a workspace scope accompanies malformed grants, or when
+neither a platform scope nor a workspace scope with grants is present. If a deployment
+tenant is configured, the token must match it.
+
+The panels can use the response to show the appropriate navigation. Workspace existence,
+current membership and resource access are checked by the corresponding administration
+operations as those contracts are added. Layer access still requires its own scopes and
+grants. Successful and denied responses use `Cache-Control: no-store`.
+
 ## Admission, deadlines and CORS
 
 All `/api/v1` and `/maps` requests pass the following in-process admission chain with no
@@ -123,7 +146,7 @@ CORS is a browser response policy, not an access grant for server clients.
 | Status | Type suffix under `urn:opengeoforge:problem:` | Meaning |
 | --- | --- | --- |
 | 401 | `authentication-required` | Missing/invalid token; `WWW-Authenticate: Bearer` |
-| 403 | `access-denied` | Valid identity lacks operation, layer or deployment tenant permission |
+| 403 | `access-denied` | Valid identity lacks operation, resource or deployment tenant permission |
 | 429 | `request-budget-exceeded` | Rate/concurrency admission failed; `Retry-After` seconds |
 | 504 | `request-timeout` | Endpoint deadline observed; database deadlines retain `feature-query-timeout` |
 
@@ -142,7 +165,8 @@ The disposable Development stack CI enables pinned-key access on the real non-ro
 and retains existing PostGIS geometry/query checks. OpenSSL creates an ephemeral RSA key;
 only public JWKS is mounted, the signing key is deleted, and bearer headers enter curl by
 stdin. Tokens stay in ignored private directories and are not uploaded. Sanitized
-`artifacts/access-control/evidence.json` records actual user/service, 401/403 and 429 checks.
+`artifacts/access-control/evidence.json` records actual user/service access, administrative
+context, 401/403 and 429 checks.
 The CI job and current PR checks are the evidence of execution, not this document alone.
 
 There is no database migration. Roll back to a previously validated **secured** image and

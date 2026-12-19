@@ -13,7 +13,7 @@ public sealed class OpenApiContractTests(WebApplicationFactory<Program> applicat
     : IClassFixture<WebApplicationFactory<Program>>
 {
     [Fact]
-    public async Task Versioned_document_contains_typed_catalog_and_feature_operations_only()
+    public async Task Versioned_document_contains_only_the_published_application_operations()
     {
         using var client = application.CreateClient();
         using var request = new HttpRequestMessage(HttpMethod.Get, "/openapi/v1.json");
@@ -38,7 +38,11 @@ public sealed class OpenApiContractTests(WebApplicationFactory<Program> applicat
                 Assert.Contains("application/problem+json", path.Value.GetProperty("get").GetProperty("responses").GetProperty(status).GetRawText());
             }
         }
-        Assert.Equal(["/api/v1/features/{layerId}", "/api/v1/features/{layerId}/{featureId}", "/api/v1/identify/{layerId}", "/api/v1/layers", "/api/v1/layers/{layerId}"], paths.EnumerateObject().Select(path => path.Name).Order());
+        Assert.Equal(["/api/v1/admin/context", "/api/v1/features/{layerId}", "/api/v1/features/{layerId}/{featureId}", "/api/v1/identify/{layerId}", "/api/v1/layers", "/api/v1/layers/{layerId}"], paths.EnumerateObject().Select(path => path.Name).Order());
+        var adminContext = paths.GetProperty("/api/v1/admin/context").GetProperty("get");
+        Assert.Equal("GetAdminContext", adminContext.GetProperty("operationId").GetString());
+        Assert.True(adminContext.GetProperty("security")[0].TryGetProperty("Bearer", out _));
+        Assert.Contains("AdminContextResponse", adminContext.GetProperty("responses").GetProperty("200").GetRawText());
         var list = paths.GetProperty("/api/v1/layers").GetProperty("get");
         var detail = paths.GetProperty("/api/v1/layers/{layerId}").GetProperty("get");
         Assert.Equal("ListLayers", list.GetProperty("operationId").GetString());
@@ -67,6 +71,9 @@ public sealed class OpenApiContractTests(WebApplicationFactory<Program> applicat
         Assert.Equal(["Point", "LineString", "Polygon"], root.GetProperty("components").GetProperty("schemas")
             .GetProperty("LayerGeometryType").GetProperty("enum").EnumerateArray().Select(value => value.GetString()));
         var schemas = root.GetProperty("components").GetProperty("schemas");
+        var adminContextProperties = schemas.GetProperty("AdminContextResponse").GetProperty("properties");
+        Assert.Equal("boolean", adminContextProperties.GetProperty("canReadPlatform").GetProperty("type").GetString());
+        Assert.Equal("string", adminContextProperties.GetProperty("workspaceIds").GetProperty("items").GetProperty("type").GetString());
         Assert.Equal("integer", schemas.GetProperty("LayerMetadata").GetProperty("properties").GetProperty("dimensions").GetProperty("type").GetString());
         Assert.Equal("number", schemas.GetProperty("LayerBounds").GetProperty("properties").GetProperty("west").GetProperty("type").GetString());
         Assert.Contains("type", schemas.GetProperty("GeoJsonFeature").GetProperty("required").EnumerateArray().Select(value => value.GetString()));

@@ -16,7 +16,7 @@ internal sealed class AccessControlDocumentTransformer(IOptions<AccessControlOpt
             Type = SecuritySchemeType.Http,
             Scheme = "bearer",
             BearerFormat = "JWT",
-            Description = "RS256 access token. Operation scope, exact ogf_layer grant and configured deployment tenant are enforced by the Gateway."
+            Description = "RS256 access token. The Gateway checks the operation scope, required resource grants and configured deployment tenant."
         };
         if (configuration.Value.Enabled)
         {
