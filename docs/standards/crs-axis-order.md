@@ -64,6 +64,17 @@ The exact axis semantics can depend on:
 
 GeoServer adapters/tests must cover the exact WMS/WFS versions we expose.
 
+The implemented [Gateway WMS profile](../api/wms.md) exposes only GetMap 1.1.1/1.3.0:
+
+| Version | EPSG:4326 | EPSG:3857 |
+| --- | --- | --- |
+| 1.1.1 (`SRS`) | longitude/latitude BBOX | x/y metres |
+| 1.3.0 (`CRS`) | latitude/longitude BBOX | x/y metres |
+
+Real Gateway/GeoServer CI compares fixture pixels and empty-extent/wrong-axis controls,
+with projected extents calculated by actual PostGIS `ST_Transform`. The Gateway validates
+the declared CRS/order and does not transform or silently swap coordinates.
+
 ## ST_SetSRID vs ST_Transform
 
 `ST_SetSRID` assigns/declares metadata.
