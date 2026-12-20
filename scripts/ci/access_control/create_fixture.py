@@ -39,7 +39,13 @@ def main() -> None:
             "iat": now, "nbf": now - 60, "exp": now + 3600, "tenant_id": "ci-tenant",
             "scope": "ogf.layers.read ogf.features.read ogf.maps.read",
             "ogf_layer": ["reference-points", "reference-lines", "reference-polygons", "unpublished"]}
+    operations = "ogf.layers.read ogf.features.read ogf.maps.read ogf.features.write"
     variants = {
+        "console-platform": {"sub": "console-platform", "ogf_layer": [],
+                             "scope": "ogf.admin.platform.read ogf.admin.platform.write ogf.admin.platform.delegate " + operations},
+        "console-workspace": {"sub": "console-workspace", "ogf_layer": [],
+                              "scope": "ogf.admin.workspace.read ogf.admin.workspace.write " + operations},
+        "console-member": {"sub": "console-member", "ogf_layer": [], "scope": operations},
         "user": {}, "service": {"sub": "ci-service", "client_id": "ci-client"},
         "platform-admin": {"sub": "ci-platform-admin", "scope": "ogf.admin.platform.read", "ogf_layer": []},
         "platform-writer": {"sub": "ci-platform-writer", "scope": "ogf.admin.platform.write", "ogf_layer": []},

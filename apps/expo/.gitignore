@@ -1,0 +1,5 @@
+dist/
+.expo/
+src/generated/
+test-results/
+playwright-report/

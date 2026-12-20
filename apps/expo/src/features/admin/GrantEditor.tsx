@@ -1,0 +1,70 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { Gateway } from '../../infrastructure/api/gateway';
+import { Failure } from './Controls';
+import { operations, readGrants, setGrant, type GrantTarget, type Permissions } from './membership';
+
+const labels = {
+  discover: 'Discover layer', render: 'Render on map', query: 'Query features', edit: 'Edit features',
+};
+
+type Props = {
+  api: Gateway;
+  target: GrantTarget;
+  editable?: Permissions | null;
+};
+
+export function GrantEditor({ api, target, editable }: Props) {
+  const queryKey = ['grants', target];
+  const saved = useQuery({
+    queryKey,
+    queryFn: ({ signal }) => readGrants(api, target, signal),
+    refetchOnWindowFocus: false,
+  });
+  const queries = useQueryClient();
+  const [changes, setChanges] = useState<Partial<Permissions>>({});
+  const save = useMutation({
+    mutationFn: async (desired: Partial<Permissions>) => {
+      // The Gateway commits one operation at a time. Remove access before adding any.
+      for (const allow of [false, true]) {
+        for (const op of operations) {
+          if (desired[op] === allow && editable?.[op]) await setGrant(api, target, op, allow);
+        }
+      }
+    },
+    onSettled: async () => {
+      setChanges({});
+      await queries.invalidateQueries({ queryKey });
+    },
+  });
+  if (saved.isPending) return <p role="status">Loading grants…</p>;
+  if (saved.isError) return <Failure error={saved.error} retry={() => void saved.refetch()} />;
+
+  const dirty = operations.some(op => editable?.[op] && changes[op] !== undefined && changes[op] !== saved.data[op]);
+  return <div className="fields">
+    <fieldset disabled={save.isPending || saved.isFetching}>
+      <legend>Layer permissions</legend>
+      {operations.map(op => <label key={op} className="operation">
+        {labels[op]}
+        <input type="checkbox" checked={changes[op] ?? saved.data[op]} disabled={!editable?.[op]}
+          onChange={event => {
+            save.reset();
+            setChanges({ ...changes, [op]: event.target.checked });
+          }} />
+      </label>)}
+    </fieldset>
+    {save.isError && <div>
+      <Failure error={save.error} />
+      <p>Some changes may have been saved. Review the current grants before retrying.</p>
+    </div>}
+    {save.isSuccess && <p role="status">Grants saved.</p>}
+    {editable && <button disabled={!dirty || save.isPending || saved.isFetching} onClick={() => {
+      const desired: Partial<Permissions> = {};
+      for (const op of operations) {
+        const value = changes[op];
+        if (value !== undefined && value !== saved.data[op]) desired[op] = value;
+      }
+      if (window.confirm('Save these grants for the selected account on ' + target.layerId + '?')) save.mutate(desired);
+    }}>Save grants</button>}
+  </div>;
+}

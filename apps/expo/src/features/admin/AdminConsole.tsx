@@ -1,0 +1,75 @@
+import { useState } from 'react';
+import { QueryClient, QueryClientProvider, useIsMutating, useQuery } from '@tanstack/react-query';
+import { connect, required, type Gateway } from '../../infrastructure/api/gateway';
+import { Brand, Failure, Icon } from './Controls';
+import { Platform } from '../platform/Platform';
+
+export function AdminConsole() {
+  const [session, setSession] = useState<{ api: Gateway; queries: QueryClient }>();
+
+  if (!session) {
+    return <main className="signin">
+      <section>
+        <Brand />
+        <form className="panel fields" onSubmit={event => {
+          event.preventDefault();
+          const token = String(new FormData(event.currentTarget).get('token')).trim();
+          if (!token) return;
+          const queries = new QueryClient({ defaultOptions: {
+            queries: { retry: false, gcTime: 60000, networkMode: 'always' },
+            mutations: { retry: false, gcTime: 0, networkMode: 'always' },
+          } });
+          setSession({ api: connect(token), queries });
+        }}>
+          <div><h1>Administration</h1><p>Use your identity provider’s access token for this session.</p></div>
+          <label>Access token
+            <input name="token" type="password" autoComplete="off" required spellCheck={false} />
+          </label>
+          <button>Sign in</button>
+        </form>
+      </section>
+    </main>;
+  }
+
+  return <QueryClientProvider client={session.queries}>
+    <ConsoleSession api={session.api} signOut={() => {
+      session.queries.clear();
+      setSession(undefined);
+    }} />
+  </QueryClientProvider>;
+}
+
+function ConsoleSession({ api, signOut }: { api: Gateway; signOut: () => void }) {
+  const busy = useIsMutating() > 0;
+  const context = useQuery({
+    queryKey: ['context'],
+    queryFn: async ({ signal }) => required(await api.GET('/api/v1/admin/context', { signal })),
+  });
+
+  if (context.isPending || context.isError) {
+    return <main className="signin"><section>
+      <Brand />
+      <div className="panel fields">
+        <h1>Administration</h1>
+        {context.isPending && <p role="status">Checking your access…</p>}
+        <Failure error={context.error} retry={() => void context.refetch()} />
+        <button className="secondary" onClick={signOut}>Change account</button>
+      </div>
+    </section></main>;
+  }
+
+  const access = context.data;
+  const platform = access.canReadPlatform || access.canWritePlatform || access.canDelegatePlatform;
+  return <div className="console">
+    <header>
+      <div className="crumbs">Administration <Icon name="chevron" /><strong>Platform</strong></div>
+      <div className="actions">
+        <button className="quiet" disabled={busy || context.isFetching}
+          onClick={() => void context.refetch()}>Refresh access</button>
+        <button className="secondary" disabled={busy} onClick={signOut}>Sign out</button>
+      </div>
+    </header>
+    {platform ? <Platform api={api} access={access} /> :
+      <main className="content"><p role="alert">Access denied. Platform access is required.</p></main>}
+  </div>;
+}
