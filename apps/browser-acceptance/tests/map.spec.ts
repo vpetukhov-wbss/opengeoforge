@@ -22,7 +22,7 @@ test('real Gateway map, layer selection, visibility and identify', async ({page}
     await expect(map).toHaveCount(0);
     await page.getByLabel('Show selected layer').check();
     const rendered = page.waitForResponse(response=>response.url().includes('/maps/wms?') && new URL(response.url()).searchParams.get('LAYERS') === 'reference-lines' && response.status() === 200);
-    await page.getByLabel('Selected layer').selectOption('reference-lines');
+    await page.getByRole('combobox',{name:'Selected layer'}).selectOption('reference-lines');
     await rendered;
     await expect(page.getByRole('status')).toContainText('Map ready');
     expect(requests.every(url=>url.startsWith('http://127.0.0.1:5173/') || url.startsWith('blob:http://127.0.0.1:5173/'))).toBeTruthy();
