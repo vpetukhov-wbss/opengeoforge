@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Gateway } from '../../infrastructure/api/gateway';
-import { Failure } from './Controls';
+import { Failure, Status } from './Controls';
 import { operations, readGrants, setGrant, type GrantTarget, type Permissions } from './membership';
 
 const labels = {
@@ -44,14 +44,20 @@ export function GrantEditor({ api, target, editable }: Props) {
   return <div className="fields">
     <fieldset disabled={save.isPending || saved.isFetching}>
       <legend>Layer permissions</legend>
-      {operations.map(op => <label key={op} className="operation">
-        {labels[op]}
-        <input type="checkbox" checked={changes[op] ?? saved.data[op]} disabled={!editable?.[op]}
-          onChange={event => {
-            save.reset();
-            setChanges({ ...changes, [op]: event.target.checked });
-          }} />
-      </label>)}
+      {operations.map(op => {
+        const allowed = changes[op] ?? saved.data[op];
+        return <label key={op} className="operation">
+          {labels[op]}
+          <span className="grant-value">
+            <span aria-hidden="true"><Status active={allowed}>{allowed ? 'Allowed' : 'Off'}</Status></span>
+            <input type="checkbox" aria-label={labels[op]} checked={allowed} disabled={!editable?.[op]}
+              onChange={event => {
+                save.reset();
+                setChanges({ ...changes, [op]: event.target.checked });
+              }} />
+          </span>
+        </label>;
+      })}
     </fieldset>
     {save.isError && <div>
       <Failure error={save.error} />

@@ -78,6 +78,12 @@ header, .pair, .title, footer, .operation { display: flex; justify-content: spac
 .crumbs, .actions, .tools, .hint, .notice { display: flex; align-items: center; gap: 9px; }
 .crumbs { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .crumbs strong { color: var(--ink); font-size: 14px; }
+.crumbs { min-width: 0; }
+.crumbs span { flex: none; }
+.crumbs select { min-height: 36px; width: min(390px, 100%); padding-block: 6px; }
+.member-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.member-actions button { padding: 6px 10px; min-height: 34px; font-size: 12px; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--line); }
 .actions, .tools { flex-wrap: wrap; }
 .actions > input { flex: 1 1 160px; }
 header button { font-size: 12px; padding: 6px 10px; min-height: 34px; }
@@ -102,6 +108,7 @@ header button { font-size: 12px; padding: 6px 10px; min-height: 34px; }
 .form-actions { padding-top: 14px; border-top: 1px solid var(--fine); }
 .operation { min-height: 38px; cursor: pointer; font-weight: 400; }
 .operation:has(:disabled) { cursor: default; }
+.grant-value { display: flex; align-items: center; gap: 8px; }
 .with-icon, .filter { display: flex; position: relative; align-items: center; }
 .with-icon > img, .filter > img { position: absolute; left: 12px; pointer-events: none; }
 .with-icon :is(input, select) { padding-left: 32px; }
@@ -137,6 +144,8 @@ footer { padding: 9px 12px; background: var(--paper); }
   .operator { display: none; }
   .scope { display: flex; flex-wrap: wrap; gap: 8px; }
   header, .content { padding: 16px; }
+  .crumbs { width: 100%; }
+  .crumbs select { flex: 1; width: auto; }
   .title, header, .pair { flex-wrap: wrap; }
   .panel { padding: 14px; }
   .table-panel { padding: 0; }

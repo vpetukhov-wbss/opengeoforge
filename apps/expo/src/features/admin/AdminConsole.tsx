@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { QueryClient, QueryClientProvider, useIsMutating, useQuery } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useIsMutating, useQuery, useQueryClient } from '@tanstack/react-query';
 import { connect, required, type Gateway } from '../../infrastructure/api/gateway';
 import { Brand, Failure, Icon } from './Controls';
 import { Platform } from '../platform/Platform';
+import { Workspace } from '../workspace/Workspace';
 
 export function AdminConsole() {
   const [session, setSession] = useState<{ api: Gateway; queries: QueryClient }>();
@@ -40,6 +41,8 @@ export function AdminConsole() {
 }
 
 function ConsoleSession({ api, signOut }: { api: Gateway; signOut: () => void }) {
+  const [selection, setSelection] = useState('');
+  const queries = useQueryClient();
   const busy = useIsMutating() > 0;
   const context = useQuery({
     queryKey: ['context'],
@@ -60,16 +63,29 @@ function ConsoleSession({ api, signOut }: { api: Gateway; signOut: () => void })
 
   const access = context.data;
   const platform = access.canReadPlatform || access.canWritePlatform || access.canDelegatePlatform;
+  const ids = access.workspaceIds.filter(id => access.workspaceNames?.[id]);
+  const workspaceId = ids.includes(selection) ? selection : platform ? '' : ids[0];
+  const workspaceName = workspaceId && access.workspaceNames?.[workspaceId];
   return <div className="console">
     <header>
-      <div className="crumbs">Administration <Icon name="chevron" /><strong>Platform</strong></div>
+      <div className="crumbs"><span>Administration</span> <Icon name="chevron" />
+        {ids.length > 1 || (platform && ids.length > 0) ?
+          <select aria-label="Administration scope" disabled={busy} value={workspaceId}
+            onChange={event => setSelection(event.target.value)}>
+            {platform && <option value="">Platform</option>}
+            {ids.map(id => <option key={id} value={id}>{access.workspaceNames?.[id]} · {id}</option>)}
+          </select> : <strong>{workspaceName || (platform ? 'Platform' : 'Workspace')}</strong>}
+      </div>
       <div className="actions">
         <button className="quiet" disabled={busy || context.isFetching}
-          onClick={() => void context.refetch()}>Refresh access</button>
+          onClick={() => void queries.invalidateQueries()}>Refresh access</button>
         <button className="secondary" disabled={busy} onClick={signOut}>Sign out</button>
       </div>
     </header>
-    {platform ? <Platform api={api} access={access} /> :
-      <main className="content"><p role="alert">Access denied. Platform access is required.</p></main>}
+    {workspaceId && workspaceName ?
+      <Workspace key={workspaceId} api={api} workspaceId={workspaceId} name={workspaceName}
+        canWrite={access.canWriteWorkspace === true} /> :
+      platform ? <Platform api={api} access={access} /> :
+        <main className="content"><p role="alert">No active workspace assignments are available.</p></main>}
   </div>;
 }
