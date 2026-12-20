@@ -17,6 +17,7 @@ services:
       WorkspaceDirectory__Enabled: 'true'
       WorkspaceDirectory__Host: postgres
       WorkspaceDirectory__UseTls: 'false'
+      WorkspaceDirectory__AuditReaderPasswordFile: /run/secrets/audit_api_password
       WorkspaceDirectory__PasswordFile: /run/secrets/workspace_directory_password
       AccessControl__Enabled: 'true'
       AccessControl__Issuer: https://opengeoforge-staging.invalid
@@ -29,6 +30,7 @@ services:
     secrets:
       - query_reader_password
       - workspace_directory_password
+      - audit_api_password
       - staging_jwks
     networks: [private]
     depends_on:

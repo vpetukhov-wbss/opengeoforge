@@ -62,3 +62,7 @@ The private Development stack runs database tests for committed and rolled-back 
 role restrictions, platform and workspace pagination, and reading the same pages after a
 PostgreSQL restart. Its inputs are synthetic and the test runner uses the private Compose
 network.
+
+The [audit read API](../api/administrative-audit.md) uses migration 008 and an independent
+read-only login for live workspace authorization and scoped journal pagination. See that
+contract for deployment options, routes, cursor and error semantics.

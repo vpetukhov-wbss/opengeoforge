@@ -4,6 +4,7 @@
 \getenv render_reader_password RENDER_READER_PASSWORD
 \getenv query_reader_password QUERY_READER_PASSWORD
 \getenv workspace_directory_password WORKSPACE_DIRECTORY_PASSWORD
+\getenv audit_api_password AUDIT_API_PASSWORD
 BEGIN;
 SET LOCAL lock_timeout = '10s';
 SELECT pg_advisory_xact_lock(684319001);
@@ -19,6 +20,8 @@ SELECT format('CREATE ROLE opengeoforge_query_reader LOGIN NOINHERIT PASSWORD %L
 WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'opengeoforge_query_reader') \gexec
 SELECT format('CREATE ROLE opengeoforge_workspace_directory LOGIN INHERIT PASSWORD %L', :'workspace_directory_password')
 WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'opengeoforge_workspace_directory') \gexec
+SELECT format('CREATE ROLE opengeoforge_audit_api LOGIN INHERIT PASSWORD %L', :'audit_api_password')
+WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'opengeoforge_audit_api') \gexec
 SELECT 'CREATE ROLE opengeoforge_audit_writer NOLOGIN NOINHERIT'
 WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'opengeoforge_audit_writer') \gexec
 SELECT 'CREATE ROLE opengeoforge_audit_reader NOLOGIN NOINHERIT'
@@ -29,6 +32,9 @@ ALTER ROLE opengeoforge_app_writer NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICA
 ALTER ROLE opengeoforge_render_reader NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 ALTER ROLE opengeoforge_query_reader NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 ALTER ROLE opengeoforge_workspace_directory INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+ALTER ROLE opengeoforge_audit_api LOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+ALTER ROLE opengeoforge_audit_api SET default_transaction_read_only = on;
+ALTER ROLE opengeoforge_audit_api SET search_path = pg_catalog;
 ALTER ROLE opengeoforge_audit_writer NOLOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 ALTER ROLE opengeoforge_audit_reader NOLOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 ALTER ROLE opengeoforge_query_reader SET search_path = pg_catalog, public;
@@ -45,6 +51,8 @@ ALTER ROLE opengeoforge_render_reader SET statement_timeout = '30s';
 REVOKE ALL ON DATABASE opengeoforge FROM PUBLIC;
 GRANT CONNECT ON DATABASE opengeoforge TO opengeoforge_migrator,
     opengeoforge_app_writer, opengeoforge_render_reader, opengeoforge_query_reader, opengeoforge_workspace_directory;
+GRANT CONNECT ON DATABASE opengeoforge TO opengeoforge_audit_api;
+GRANT opengeoforge_audit_reader TO opengeoforge_audit_api;
 GRANT opengeoforge_audit_writer TO opengeoforge_workspace_directory;
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 CREATE EXTENSION IF NOT EXISTS postgis;

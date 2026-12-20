@@ -1,6 +1,7 @@
 using GeoGateway.Api.Features.AccessControl.Configuration;
 using GeoGateway.Api.Features.AccessControl.Limits;
 using GeoGateway.Api.Features.Administration.Layers;
+using GeoGateway.Api.Features.Administration.Audit;
 using GeoGateway.Api.Features.Administration.Membership;
 using GeoGateway.Api.Features.Administration.Membership.Data;
 using GeoGateway.Api.Features.Administration.Workspaces;
@@ -24,6 +25,7 @@ internal static class AdministrationEndpoints
         services.AddWorkspaceDirectory();
         services.AddWorkspaceMembership();
         services.AddWorkspaceLayers();
+        services.AddAdministrativeAudit();
     }
 
     internal static void MapAdministrationEndpoints(this IEndpointRouteBuilder endpoints)
@@ -38,6 +40,7 @@ internal static class AdministrationEndpoints
         group.MapWorkspaceDirectory();
         group.MapWorkspaceMembership();
         group.MapWorkspaceLayers();
+        group.MapAdministrativeAudit();
         endpoints.MapEffectiveWorkspaceLayerPermissions();
         endpoints.MapPublishedWorkspaceLayers();
     }

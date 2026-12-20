@@ -15,6 +15,7 @@ ACTORS = {
     "app_writer": "app_writer_password",
     "render_reader": "render_reader_password",
     "query_reader": "query_reader_password",
+    "audit_api": "audit_api_password",
 }
 TABLES = ("reference_points", "reference_lines", "reference_polygons")
 
@@ -119,7 +120,7 @@ COMMIT;
         path.write_bytes(original)
 
     # Prove pending DDL and its history row roll back together on a migration error.
-    pending = ROOT / "database/migrations/008_ci_failure_proof.sql"
+    pending = ROOT / "database/migrations/009_ci_failure_proof.sql"
     if pending.exists():
         raise RuntimeError("Refusing to overwrite an existing migration failure fixture.")
     try:
@@ -128,12 +129,18 @@ COMMIT;
         migrate(expected_error="division by zero")
     finally:
         pending.unlink(missing_ok=True)
-    if query_as("migrator", "SELECT to_regclass('features.ci_rollback_marker') IS NULL AND (SELECT count(*) = 7 FROM migrations.history)") != "t":
+    if query_as("migrator", "SELECT to_regclass('features.ci_rollback_marker') IS NULL AND (SELECT count(*) = 8 FROM migrations.history)") != "t":
         raise RuntimeError("Failed migration left DDL/history behind.")
-    print("Fresh schema, 001 through 007 upgrade, retained layer ownership, concurrent rerun, checksum/downgrade rejection and atomic rollback passed.")
+    print("Fresh schema, 001 through 008 upgrade, retained layer ownership, concurrent rerun, checksum/downgrade rejection and atomic rollback passed.")
 
 
 def verify_roles() -> None:
+    assert query_as("audit_api", "SELECT count(*) FROM administrative_audit.events") == "0"
+    query_as("audit_api", "SELECT workspace_id, state FROM workspace_directory.workspaces")
+    query_as("audit_api", "SELECT workspace_id, subject FROM workspace_directory.members")
+    for sql in ("SELECT * FROM features.reference_points", "SELECT display_name FROM workspace_directory.workspaces",
+                "SELECT * FROM workspace_directory.layer_grants", "SET default_transaction_read_only = off; DELETE FROM administrative_audit.events WHERE false"):
+        query_as("audit_api", sql, expected_state="42501")
     if query_as("migrator", """
 SELECT count(*) = 4 AND bool_and(NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole
     AND NOT rolreplication AND NOT rolbypassrls AND NOT rolinherit)
