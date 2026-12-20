@@ -136,23 +136,24 @@ internal sealed class WorkspaceMembershipStore(WorkspaceDirectoryStore directory
             : null;
     }
 
-    internal async Task<IReadOnlyList<string>> ReadWorkspaceIdsAsync(WorkspaceMembershipActor actor, CancellationToken cancellationToken)
+    internal async Task<IReadOnlyDictionary<string, string>> ReadWorkspacesAsync(WorkspaceMembershipActor actor,
+        CancellationToken cancellationToken)
     {
+        var names = new Dictionary<string, string>(StringComparer.Ordinal);
         if (!Enabled || !actor.CanReadWorkspace)
         {
-            return [];
+            return names;
         }
 
         await using var connection = await directory.OpenConnectionAsync(cancellationToken);
-        await using var command = new NpgsqlCommand(WorkspaceMembershipSql.ReadAdministratorWorkspaceIds, connection);
+        await using var command = new NpgsqlCommand(WorkspaceMembershipSql.ReadAdministratorWorkspaces, connection);
         AddActorIdentity(command, actor);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        var ids = new List<string>();
         while (await reader.ReadAsync(cancellationToken))
         {
-            ids.Add(reader.GetGuid(0).ToString("D"));
+            names.Add(reader.GetGuid(0).ToString("D"), reader.GetString(1));
         }
-        return ids.AsReadOnly();
+        return names;
     }
 
     private async Task<WorkspaceAccessMutation> WriteAsync(Guid workspaceId, WorkspaceMembershipActor actor,

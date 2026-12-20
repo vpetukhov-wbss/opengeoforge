@@ -9,11 +9,13 @@ from .http_probe import request
 
 def verify_admin_context(compose: list[str]) -> dict[str, int]:
     path = "/api/v1/admin/context"
-    default_context = {"canReadPlatform": False, "canWritePlatform": False, "canDelegatePlatform": False, "workspaceIds": []}
+    default_context = {"canReadPlatform": False, "canWritePlatform": False, "canDelegatePlatform": False,
+                       "workspaceIds": [], "workspaceNames": {}, "canWriteWorkspace": False, "platformGrantScopes": None}
     expected_contexts = {
         "platform-admin": default_context | {"canReadPlatform": True},
         "platform-writer": default_context | {"canWritePlatform": True},
-        "platform-delegate": default_context | {"canDelegatePlatform": True},
+        "platform-delegate": default_context | {"canDelegatePlatform": True, "platformGrantScopes": {
+            "discover": False, "query": False, "render": False, "edit": False}},
     }
     evidence = {}
     for token, expected in expected_contexts.items():
