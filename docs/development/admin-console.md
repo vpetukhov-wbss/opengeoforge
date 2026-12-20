@@ -48,6 +48,22 @@ origin for other deployments.
 5. The directory uses the current version for metadata, pause and resume. On a conflict,
    return to **Workspaces**, refresh and review the current row before retrying.
 
+## Workspace Admin walkthrough
+
+1. Sign out and enter the `console-workspace` token. With multiple assignments, select
+   the intended workspace in the header. Check its name in the sidebar.
+2. Open **Members & access**, select **Add member** and use issuer
+   `https://opengeoforge-ci.invalid` with subject `console-member`. Save, choose the
+   layer and grant Discover. The available operations come from your effective access
+   on that layer. **Save grants** asks for confirmation.
+3. Open **Layers** and choose the draft. With Edit access you can publish and withdraw
+   its catalogue metadata. Review the current version after a conflict. The Gateway
+   describes the [publication boundary](../api/workspace-layer-catalog.md#publication-boundary).
+4. Remove a grant, then remove the member. Use **Refresh access** after changes by
+   another administrator. The `console-workspace-reader` token exercises the same
+   membership with read-only workspace access. An ordinary member receives an access
+   denial on the admin page.
+
 The identity form uses the actual issuer and subject accepted by the Gateway. The scope
 selector uses server-provided assignments. Filters search loaded pages only. Use **Load more**
 to extend them. Each layer operation is a separate transaction. The editor reloads the

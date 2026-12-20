@@ -45,6 +45,8 @@ def main() -> None:
                              "scope": "ogf.admin.platform.read ogf.admin.platform.write ogf.admin.platform.delegate " + operations},
         "console-workspace": {"sub": "console-workspace", "ogf_layer": [],
                               "scope": "ogf.admin.workspace.read ogf.admin.workspace.write " + operations},
+        "console-workspace-reader": {"sub": "console-workspace", "ogf_layer": [],
+                                     "scope": "ogf.admin.workspace.read " + operations},
         "console-member": {"sub": "console-member", "ogf_layer": [], "scope": operations},
         "user": {}, "service": {"sub": "ci-service", "client_id": "ci-client"},
         "platform-admin": {"sub": "ci-platform-admin", "scope": "ogf.admin.platform.read", "ogf_layer": []},

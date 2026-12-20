@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Gateway } from '../../infrastructure/api/gateway';
-import { Failure } from './Controls';
-import { operations, readGrants, setGrant, type GrantTarget, type Permissions } from './membership';
+import { Failure, Status } from './Controls';
+import { operations, readGrants, setGrant, type GrantTarget, type Member, type Permissions } from './membership';
 
 const labels = {
   discover: 'Discover layer', render: 'Render on map', query: 'Query features', edit: 'Edit features',
@@ -10,11 +10,14 @@ const labels = {
 
 type Props = {
   api: Gateway;
-  target: GrantTarget;
+  workspaceId: string;
+  layerId: string;
+  member: Member;
   editable?: Permissions | null;
 };
 
-export function GrantEditor({ api, target, editable }: Props) {
+export function GrantEditor({ api, workspaceId, layerId, member, editable }: Props) {
+  const target: GrantTarget = { workspaceId, layerId, memberId: member.id };
   const queryKey = ['grants', target];
   const saved = useQuery({
     queryKey,
@@ -44,14 +47,20 @@ export function GrantEditor({ api, target, editable }: Props) {
   return <div className="fields">
     <fieldset disabled={save.isPending || saved.isFetching}>
       <legend>Layer permissions</legend>
-      {operations.map(op => <label key={op} className="operation">
-        {labels[op]}
-        <input type="checkbox" checked={changes[op] ?? saved.data[op]} disabled={!editable?.[op]}
-          onChange={event => {
-            save.reset();
-            setChanges({ ...changes, [op]: event.target.checked });
-          }} />
-      </label>)}
+      {operations.map(op => {
+        const allowed = editable?.[op] ? changes[op] ?? saved.data[op] : saved.data[op];
+        return <label key={op} className="operation">
+          {labels[op]}
+          <span className="grant-value">
+            <span aria-hidden="true"><Status active={allowed}>{allowed ? 'Allowed' : 'Off'}</Status></span>
+            <input type="checkbox" aria-label={labels[op]} checked={allowed} disabled={!editable?.[op]}
+              onChange={event => {
+                save.reset();
+                setChanges({ ...changes, [op]: event.target.checked });
+              }} />
+          </span>
+        </label>;
+      })}
     </fieldset>
     {save.isError && <div>
       <Failure error={save.error} />
@@ -62,9 +71,11 @@ export function GrantEditor({ api, target, editable }: Props) {
       const desired: Partial<Permissions> = {};
       for (const op of operations) {
         const value = changes[op];
-        if (value !== undefined && value !== saved.data[op]) desired[op] = value;
+        if (editable[op] && value !== undefined && value !== saved.data[op]) desired[op] = value;
       }
-      if (window.confirm('Save these grants for the selected account on ' + target.layerId + '?')) save.mutate(desired);
+      if (window.confirm('Save these grants for ' + member.subject + ' (' + member.issuer + ') on ' + layerId + '?')) {
+        save.mutate(desired);
+      }
     }}>Save grants</button>}
   </div>;
 }
