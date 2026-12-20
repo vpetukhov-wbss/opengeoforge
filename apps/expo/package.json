@@ -33,5 +33,10 @@
     "openapi-typescript": "7.13.0",
     "typescript": "5.9.3",
     "vite": "8.4.1"
+  },
+  "overrides": {
+    "@expo/fingerprint": {
+      "minimatch": "11.0.19"
+    }
   }
 }

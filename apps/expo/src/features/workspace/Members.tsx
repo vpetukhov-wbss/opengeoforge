@@ -140,7 +140,7 @@ function ScopedGrants({ api, workspaceId, canWrite, layerId, member }: Omit<Work
   if (effective.isError) return <Failure error={effective.error} retry={() => void effective.refetch()} />;
   return <>
     {member.role === 'administrator' && <p>Platform delegates manage administrator grants.</p>}
-    <GrantEditor api={api} target={{ workspaceId, layerId, memberId: member.id }}
+    <GrantEditor api={api} workspaceId={workspaceId} layerId={layerId} member={member}
       editable={canWrite && member.role === 'member' ? effective.data : null} />
   </>;
 }

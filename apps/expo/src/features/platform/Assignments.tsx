@@ -115,7 +115,7 @@ function WorkspaceAccess({ api, access, workspaceId, name, paused }: Pick<Props,
             <button className="secondary">Load grants</button>
           </form>
           {layerId && <GrantEditor key={administrator.id + layerId} api={api}
-            target={{ workspaceId, memberId: administrator.id, layerId }} editable={access.platformGrantScopes} />}
+            workspaceId={workspaceId} member={administrator} layerId={layerId} editable={access.platformGrantScopes} />}
         </section>}
       </div>
       <div className="fields">

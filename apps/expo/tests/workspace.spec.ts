@@ -48,10 +48,18 @@ test('delegated access is bounded by the selected workspace, exact layer and liv
   await page.getByRole('button', { name: 'Add member' }).click();
   await page.getByLabel('Issuer URL').fill('https://opengeoforge-ci.invalid');
   await page.getByLabel('Account subject').fill('console-member');
+  const memberCreated = page.waitForResponse(response => response.request().method() === 'POST' &&
+    response.url().endsWith('/workspaces/' + workspaceId + '/members'));
   await page.getByRole('button', { name: 'Save member' }).click();
+  const member = await (await memberCreated).json();
   await expect(page.getByRole('button', { name: 'console-member', exact: true })).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Layer', exact: true })).toHaveValue(layerId);
   await expect(page.getByLabel('Render on map', { exact: true })).toBeDisabled();
+  const grantPath = '/api/v1/admin/workspaces/' + workspaceId + '/layers/' + layerId + '/grants/' + member.id;
+  const missingAuthority = await page.request.put(grantPath + '/render', {
+    headers: { Authorization: 'Bearer ' + token('console-workspace') }, maxRedirects: 0,
+  });
+  expect(missingAuthority.status()).toBe(403);
   await page.getByLabel('Discover layer', { exact: true }).check();
   await page.getByLabel('Query features', { exact: true }).check();
   await saveGrants(page);
