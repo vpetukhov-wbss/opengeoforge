@@ -26,19 +26,11 @@ internal static class AdminContextAccess
         var canReadPlatform = PlatformAdminAccess.HasScope(caller, PlatformAdminAccess.ReadScope);
         var canWritePlatform = PlatformAdminAccess.HasScope(caller, PlatformAdminAccess.WriteScope);
         var canDelegatePlatform = PlatformAdminAccess.HasScope(caller, PlatformAdminAccess.DelegateScope);
-        IReadOnlyList<string>? workspaceIds = [];
-        if (membership.Enabled)
-        {
-            var actor = WorkspaceMembershipAuthority.Resolve(caller, settings, context.TraceIdentifier);
-            if (actor?.CanReadWorkspace == true)
-            {
-                workspaceIds = await membership.ReadWorkspaceIdsAsync(actor, cancellationToken);
-            }
-        }
-        else
-        {
-            workspaceIds = ReadReferenceProfileClaims(caller);
-        }
+        var actor = WorkspaceMembershipAuthority.Resolve(caller, settings, context.TraceIdentifier);
+        var workspaceNames = actor is null
+            ? new Dictionary<string, string>()
+            : await membership.ReadWorkspacesAsync(actor, cancellationToken);
+        var workspaceIds = membership.Enabled ? workspaceNames.Keys.ToArray() : ReadReferenceProfileClaims(caller);
 
         if (workspaceIds is null || (!canReadPlatform && !canWritePlatform && !canDelegatePlatform && workspaceIds.Count == 0))
         {
@@ -50,7 +42,10 @@ internal static class AdminContextAccess
             CanReadPlatform = canReadPlatform,
             CanWritePlatform = canWritePlatform,
             CanDelegatePlatform = canDelegatePlatform,
-            WorkspaceIds = workspaceIds
+            WorkspaceIds = workspaceIds,
+            WorkspaceNames = workspaceNames,
+            CanWriteWorkspace = workspaceNames.Count > 0 && actor?.CanWriteWorkspace == true,
+            PlatformGrantScopes = actor?.CanDelegatePlatform == true ? WorkspaceMembershipStore.ToPermissions(actor.OperationMask) : null
         };
     }
 

@@ -60,6 +60,18 @@ public sealed class WorkspaceMembershipDatabaseTests(TestTokenIssuer issuer, Web
         using var context = await scoped.GetAsync(ContextPath, cancellation);
         var access = await ExpectJsonAsync<AdminContextResponse>(context, HttpStatusCode.OK, cancellation);
         Assert.Equal([workspace.Id.ToString("D")], access.WorkspaceIds);
+        Assert.Equal(workspace.Metadata.DisplayName, Assert.Single(access.WorkspaceNames).Value);
+        Assert.True(access.CanWriteWorkspace);
+        Assert.Null(access.PlatformGrantScopes);
+        using var readOnly = fixture.CreateClient(host, AdministratorToken with
+        {
+            Subject = administratorSubject,
+            Scope = WorkspaceTestHost.WorkspaceRead
+        });
+        var reader = await readOnly.GetFromJsonAsync<AdminContextResponse>(ContextPath, cancellation);
+        Assert.NotNull(reader);
+        Assert.False(reader.CanWriteWorkspace);
+        Assert.Equal(workspace.Metadata.DisplayName, reader.WorkspaceNames[workspace.Id.ToString("D")]);
         Assert.False(access.CanReadPlatform);
         Assert.False(access.CanWritePlatform);
 

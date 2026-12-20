@@ -116,8 +116,8 @@ internal static class WorkspaceMembershipSql
         GROUP BY l.workspace_id
         """;
 
-    internal const string ReadAdministratorWorkspaceIds = """
-        SELECT w.workspace_id
+    internal const string ReadAdministratorWorkspaces = """
+        SELECT w.workspace_id, w.display_name
         FROM workspace_directory.workspaces AS w
         JOIN workspace_directory.members AS m USING (workspace_id)
         WHERE w.state = 1 AND m.role = 2

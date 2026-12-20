@@ -97,6 +97,9 @@ in both deployment modes.
 | `canWritePlatform` | The exact `ogf.admin.platform.write` scope with an auditable issuer and subject |
 | `canDelegatePlatform` | The exact `ogf.admin.platform.delegate` scope with an auditable issuer and subject |
 | `workspaceIds` | Up to 64 current active Workspace Administrator assignments with `ogf.admin.workspace.read` when the directory is enabled |
+| `workspaceNames` | Display names keyed by the same live workspace IDs. Empty in the reference profile. |
+| `canWriteWorkspace` | The caller has a live administrator assignment and the exact `ogf.admin.workspace.write` scope. Only applies to the listed workspaces. |
+| `platformGrantScopes` | Signed operation scopes a platform delegate can assign. Null for other callers. Layer access still requires the owning workspace's explicit grants. |
 
 Directory-enabled deployments resolve exact issuer and subject assignments from
 PostgreSQL. A caller with only a workspace read scope and no current assignment receives

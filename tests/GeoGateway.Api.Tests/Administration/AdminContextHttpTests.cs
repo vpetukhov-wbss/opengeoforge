@@ -66,6 +66,27 @@ public sealed class AdminContextHttpTests(TestTokenIssuer issuer, WebApplication
         Assert.Equal(canWritePlatform, context.CanWritePlatform);
         string[] expectedWorkspaces = scope.Contains(WorkspaceRead, StringComparison.Ordinal) ? ["workspace-a", "workspace-b"] : [];
         Assert.Equal(expectedWorkspaces, context.WorkspaceIds);
+        Assert.Empty(context.WorkspaceNames);
+        Assert.False(context.CanWriteWorkspace);
+        Assert.Null(context.PlatformGrantScopes);
+    }
+
+    [Fact]
+    public async Task Platform_delegation_exposes_only_the_matching_operation_scopes()
+    {
+        await using var host = Secured();
+        using var client = host.CreateClient();
+        Authorize(client, new TokenRequest { Scope = "ogf.admin.platform.delegate ogf.features.read ogf.maps.read" });
+
+        var context = await client.GetFromJsonAsync<AdminContextResponse>(ContextPath, CancellationToken.None);
+        Assert.NotNull(context);
+        Assert.True(context.CanDelegatePlatform);
+        Assert.NotNull(context.PlatformGrantScopes);
+        Assert.True(context.PlatformGrantScopes.Query);
+        Assert.True(context.PlatformGrantScopes.Render);
+        Assert.False(context.PlatformGrantScopes.Discover);
+        Assert.False(context.PlatformGrantScopes.Edit);
+        Assert.Empty(context.WorkspaceIds);
     }
 
     [Theory]
