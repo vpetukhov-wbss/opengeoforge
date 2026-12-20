@@ -40,7 +40,7 @@ def main() -> None:
     for path in ('/admin', '/map/'):
         body, kind = request(path)
         assert kind == 'text/html' and b'<script' in body
-    assert json.loads(request('/api/v1/layers')[0])
+    request('/api/v1/layers', 401)
     request('/api/v1/admin/context', 401)
     request('/geoserver/web/', 404)
     request('/openapi/v1.json', 404)
@@ -49,6 +49,7 @@ def main() -> None:
         access = json.loads(request('/api/v1/admin/context', token=token)[0])
         assert access['canReadPlatform'] and access['canWritePlatform'] and access['canDelegatePlatform']
         request('/api/v1/admin/workspaces', token=token)
+        assert json.loads(request('/api/v1/layers', token=token)[0])
         query = urlencode({'SERVICE': 'WMS', 'REQUEST': 'GetMap', 'VERSION': '1.1.1',
             'LAYERS': 'reference-points', 'STYLES': '', 'FORMAT': 'image/png', 'WIDTH': 256,
             'HEIGHT': 256, 'SRS': 'EPSG:4326', 'BBOX': '23.3179,42.6937,23.3259,42.7017'})

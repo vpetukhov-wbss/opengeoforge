@@ -52,6 +52,9 @@ rm -rf "$state/web-previous"
 if [[ -d "$state/web" ]]; then mv "$state/web" "$state/web-previous"; fi
 mv "$state/web-next" "$state/web"
 "${compose[@]}" up --detach --no-deps edge
-python3 scripts/staging/check.py
+if ! python3 scripts/staging/check.py; then
+  "${compose[@]}" stop edge
+  exit 1
+fi
 printf '%s\n' "$OGF_RELEASE" > "$state/release"
 echo "Private staging ready through SSH forwarding: http://127.0.0.1:$OGF_STAGING_PORT/admin"
