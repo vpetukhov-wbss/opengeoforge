@@ -49,6 +49,8 @@ jobs:
           global-json-file: global.json
       - name: Verify administrative audit and read after PostgreSQL restart
         run: bash scripts/ci/verify-administrative-audit.sh
+      - name: Verify admin console with the secured Gateway
+        run: bash scripts/ci/verify-admin-console.sh
       - name: Preserve synthetic reference render evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

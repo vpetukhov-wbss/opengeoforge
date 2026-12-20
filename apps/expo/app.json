@@ -1,0 +1,9 @@
+{
+  "expo": {
+    "name": "OpenGeoForge",
+    "slug": "opengeoforge",
+    "platforms": ["web"],
+    "plugins": ["expo-router"],
+    "web": { "bundler": "metro", "output": "single" }
+  }
+}
