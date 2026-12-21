@@ -19,6 +19,7 @@ test('create a workspace and delegate access to a draft layer', async ({ page })
 
 test('read-only platform account can inspect the directory without write actions', async ({ page }) => {
   await signIn(page, 'platform-admin');
+  await page.getByRole('button', { name: 'View workspaces' }).click();
   await expect(page.getByRole('heading', { name: 'Workspace directory' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Create workspace' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Edit workspace' })).toHaveCount(0);

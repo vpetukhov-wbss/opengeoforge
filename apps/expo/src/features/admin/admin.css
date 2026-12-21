@@ -182,3 +182,7 @@ footer { padding: 9px 12px; background: var(--paper); }
 @media (max-width: 420px) {
   .overview-metrics { grid-template-columns: minmax(0, 1fr); }
 }
+.overview-service { padding: 9px 0; min-height: 45px; }
+.overview-service > span:first-child { color: var(--secondary); }
+.overview-service .badge { flex: none; }
+.overview-service + p { padding-top: 10px; border-top: 1px solid var(--fine); }
