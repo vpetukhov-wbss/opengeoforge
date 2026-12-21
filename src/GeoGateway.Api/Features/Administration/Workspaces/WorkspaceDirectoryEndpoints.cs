@@ -23,6 +23,7 @@ internal static class WorkspaceDirectoryEndpoints
     {
         services.AddSingleton<IValidationRule<WorkspaceDirectoryOptions>, WorkspaceDatabaseEndpointRule>();
         services.AddSingleton<IValidationRule<WorkspaceDirectoryOptions>, WorkspaceDatabaseSecretRule>();
+        services.AddSingleton<IValidationRule<WorkspaceDirectoryOptions>, WorkspaceAuditSecretRule>();
         services.AddSingleton<IValidateOptions<WorkspaceDirectoryOptions>, RuleOptionsValidator<WorkspaceDirectoryOptions>>();
         services.AddOptions<WorkspaceDirectoryOptions>().BindConfiguration(WorkspaceDirectoryOptions.SectionName).ValidateOnStart();
         services.AddSingleton<WorkspaceDirectoryStore>();

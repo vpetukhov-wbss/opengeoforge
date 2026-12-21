@@ -22,7 +22,7 @@ python3 scripts/geoserver/provision.py
 python3 scripts/geowebcache/provision.py
 # File-backed Compose secret permissions are inherited by the non-root Gateway.
 # Parent directory stays mode 0700, readable only by the operator on the host.
-chmod 0444 .local/development/secrets/{query_reader_password,workspace_directory_password}
+chmod 0444 .local/development/secrets/{query_reader_password,workspace_directory_password,audit_api_password}
 "${compose[@]}" build gateway
 "${compose[@]}" up --detach --no-deps gateway
 for attempt in $(seq 1 60); do

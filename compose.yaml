@@ -16,6 +16,7 @@ services:
       - render_reader_password
       - query_reader_password
       - workspace_directory_password
+      - audit_api_password
     volumes:
       - postgres_data:/var/lib/postgresql
     networks: [private]
@@ -124,6 +125,8 @@ secrets:
     file: ./.local/development/secrets/render_reader_password
   query_reader_password:
     file: ./.local/development/secrets/query_reader_password
+  audit_api_password:
+    file: ./.local/development/secrets/audit_api_password
   workspace_directory_password:
     file: ./.local/development/secrets/workspace_directory_password
   geoserver_password:

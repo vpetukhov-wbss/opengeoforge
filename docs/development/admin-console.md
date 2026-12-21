@@ -84,3 +84,12 @@ docker compose --file compose.yaml --file compose.ci.yaml down --volumes --remov
 
 The Gateway remains independently deployable. For rollback, stop serving the optional
 console and remove the console check. No database migration is needed for the UI.
+
+## Audit log (platform and workspace)
+
+Select **Audit log** in either scope after making a successful workspace/member/layer
+change. The panel loads committed records from the [audit read API](../api/administrative-audit.md).
+Use event details to inspect exact actor identity, resource and correlation ID, and Load more
+to read older entries. Search/status filters apply only to loaded events. Workspace
+readers see their selected active workspace only; refreshing after revocation hides prior
+rows and shows the access denial. Configure the separate audit reader secret before use.

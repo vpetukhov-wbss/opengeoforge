@@ -67,7 +67,9 @@ def verify_catalogue(compose: list[str]) -> None:
     workspace_path = "/api/v1/admin/workspaces/{workspaceId}"
     layer_path = workspace_path + "/layers/{layerId}"
     bearer_operations = {
+        "/api/v1/admin/audit": ("get",),
         "/api/v1/admin/context": ("get",),
+        workspace_path + "/audit": ("get",),
         workspace_path + "/members": ("get", "post"),
         workspace_path + "/members/{memberId}": ("delete",),
         workspace_path + "/layers": ("get", "post"),

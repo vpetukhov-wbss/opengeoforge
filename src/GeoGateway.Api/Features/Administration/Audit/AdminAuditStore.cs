@@ -38,7 +38,7 @@ internal static class AdminAuditStore
         ReadAsync(connection, page, null, cancellationToken);
 
     internal static Task<AdminAuditPage> ReadWorkspaceAsync(
-        NpgsqlConnection connection, string workspaceId, AdminAuditPageRequest page, CancellationToken cancellationToken)
+        NpgsqlConnection connection, string workspaceId, AdminAuditPageRequest page, CancellationToken cancellationToken, NpgsqlTransaction? transaction = null)
     {
         var failures = WorkspaceValidation.Validate(workspaceId);
         if (failures.Count != 0)
@@ -46,11 +46,11 @@ internal static class AdminAuditStore
             throw new ArgumentException(failures[0], nameof(workspaceId));
         }
 
-        return ReadAsync(connection, page, workspaceId, cancellationToken);
+        return ReadAsync(connection, page, workspaceId, cancellationToken, transaction);
     }
 
     private static async Task<AdminAuditPage> ReadAsync(
-        NpgsqlConnection connection, AdminAuditPageRequest page, string? workspaceId, CancellationToken cancellationToken)
+        NpgsqlConnection connection, AdminAuditPageRequest page, string? workspaceId, CancellationToken cancellationToken, NpgsqlTransaction? transaction = null)
     {
         var failures = PageValidation.Validate(page);
         if (failures.Count != 0)
@@ -58,7 +58,7 @@ internal static class AdminAuditStore
             throw new ArgumentException(failures[0], nameof(page));
         }
 
-        await using var command = new NpgsqlCommand(workspaceId is null ? AdminAuditSql.ReadPlatform : AdminAuditSql.ReadWorkspace, connection)
+        await using var command = new NpgsqlCommand(workspaceId is null ? AdminAuditSql.ReadPlatform : AdminAuditSql.ReadWorkspace, connection, transaction)
         {
             CommandTimeout = CommandTimeoutSeconds
         };
