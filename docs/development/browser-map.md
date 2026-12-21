@@ -1,12 +1,12 @@
-# Read-only browser acceptance (#16)
+# Reference map
 
 `apps/browser-acceptance` is a thin React/OpenLayers acceptance client, separate from the
-future complete Expo reference app. It consumes generated Gateway OpenAPI types. The
+Expo administration console. It consumes generated Gateway OpenAPI types. The
 backend image and build do not depend on it. It has no mobile/native build or editing.
 
 ## Clean disposable acceptance
 
-Requires Docker/Compose, Node 24, Python/OpenSSL and a clean checkout of this branch:
+Requires Docker/Compose, Node 24, Python/OpenSSL and a clean dedicated checkout:
 
 ```bash
 export COMPOSE_PROJECT_NAME=opengeoforge-ci-browser-demo
@@ -75,4 +75,4 @@ docker compose --file compose.yaml --file compose.ci.yaml down --volumes --remov
 ```
 
 No database migration. Roll back by removing the client/CI browser step; retain the secured
-Gateway settings. The implementation PR for #16 is stacked on the WMS PR #55 until its dependencies are merged.
+Gateway settings.

@@ -4,7 +4,8 @@ This is a single-node development stack, not a production or HA deployment. It s
 PostGIS, GeoServer with its embedded GeoWebCache, and Redis. The [spatial database procedure](spatial-database.md)
 adds versioned migrations, application/render roles and reference fixtures. The
 [GeoServer reference procedure](geoserver-reference.md) publishes those views with versioned
-SLD styles. GeoWebCache grids/quotas remain #11. No public edge is included in this profile.
+SLD styles. The [tile cache procedure](tile-cache.md) provisions GeoWebCache grids and quotas.
+No public edge or Gateway is included in the base Compose profile.
 
 ## Prerequisites and version pins
 
@@ -41,7 +42,7 @@ docker compose --file compose.yaml up --detach --wait --wait-timeout 300
 docker compose --file compose.yaml ps
 ```
 
-`init.py` creates six random credentials under `.local/development/secrets`, using private
+`init.py` creates random credentials under `.local/development/secrets`, using private
 directory/file permissions. It never prints or overwrites existing credentials. Both this
 directory and `.env` are ignored by Git. Keep these files when stopping/recreating containers.
 File-backed Compose secrets are local mounts, not a production secret manager or encrypted
@@ -49,8 +50,7 @@ backup. Docker/host administrators can access them.
 
 Default configuration publishes **no host ports** and uses an internal Docker network.
 PostgreSQL and Redis are never published, including in the optional admin overlay. Run
-management commands through `docker compose exec`; application/Gateway integration will
-use the private network in a later increment. This stack alone does not make the separately
+management commands through `docker compose exec`; the CI and staging profiles run the Gateway on the private network. This stack alone does not make the separately
 developed Gateway readiness endpoint dependency-aware.
 
 The initial PostgreSQL user is `opengeoforge_bootstrap`, a bootstrap administrator, not an
@@ -93,7 +93,7 @@ docker compose --file compose.yaml up --detach --force-recreate --wait --wait-ti
 | --- | --- | --- |
 | PostgreSQL/PostGIS | `postgres_data` named volume | Authoritative; preserve and back up |
 | GeoServer settings/data | `geoserver_data` named volume | Durable configuration; preserve and back up |
-| GeoWebCache tiles | `geowebcache_tiles` named volume | Rebuildable tiles; quotas/policies are #11 |
+| GeoWebCache tiles | `geowebcache_tiles` named volume | Rebuildable tiles; bounded quota; see the tile cache guide |
 | Redis | tmpfs / memory | Rebuildable application cache; never a tile store |
 | Development credentials | `.local/development/secrets` | Preserve alongside this local environment |
 
@@ -125,5 +125,4 @@ by changing a file. Real credential rotation and migration/recovery require an e
 
 For startup failures, inspect `docker compose ps --all` and then the affected container's
 logs locally. Check secret-file permissions, available memory/disk, image access and
-platform support. Do not publish unredacted logs. This task does not claim backup/restore or
-production security readiness; those gates remain #27 and #28.
+platform support. Do not publish unredacted logs. Off-host backup/restore and production security readiness require separate verification (#27 and #28).

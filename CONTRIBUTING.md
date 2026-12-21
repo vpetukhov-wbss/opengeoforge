@@ -1,64 +1,16 @@
-# Contributing to OpenGeoForge
+# Contributing
 
-Thank you for contributing.
+For a change that affects an API, database schema or deployment boundary, start with an issue. Small corrections can go directly to a pull request.
 
-## Before you start
+## Local workflow
 
-For substantial changes, open an issue or discussion first so the design can be aligned before implementation.
+1. Read [AGENTS.md](AGENTS.md) and the [engineering conventions](docs/engineering/assistant-guide.md).
+2. Branch from `main` and document any dependency on another open PR.
+3. Keep changes feature-focused. Use the existing .NET slices, generated API contracts and named validation rules; follow the [GIS principles](docs/architecture/principles.md).
+4. Run `bash scripts/quality-gate.sh` for backend work. Use the [CI guide](docs/engineering/ci-gates.md) for stack, API and browser checks.
 
-## Development principles
+Use imperative commit messages and describe the actual behavior change in the PR. Include commands and results, any migrations or rollback requirements, and before/after screenshots for visible changes. Keep credentials and real private datasets out of commits, test artifacts and logs.
 
-- prefer simple, explicit code;
-- use Vertical Slice Architecture for application features;
-- avoid catch-all Helpers/Utils folders;
-- keep unrelated models in separate files;
-- PostGIS geometry is canonical storage;
-- GeoJSON is the default public geometry interchange;
-- keep GeoServer private;
-- never silently repair user geometry;
-- consider cache invalidation for every rendered-data change;
-- add tests for behavior, geometry edge cases and security boundaries.
+Record material architectural decisions in [`docs/architecture/decisions/`](docs/architecture/decisions/). Do not merge a PR with unresolved acceptance criteria or failing relevant checks.
 
-## Branches
-
-Use short-lived branches:
-
-- `feature/<name>`
-- `fix/<name>`
-- `docs/<name>`
-- `chore/<name>`
-
-`main` should remain releasable.
-
-## Commit messages
-
-Use clear imperative messages, for example:
-
-- `feat: add geometry validation endpoint`
-- `fix: reject unbounded bbox requests`
-- `docs: describe GeoWebCache invalidation`
-
-## Pull requests
-
-A pull request should explain:
-
-- what changed;
-- why it changed;
-- tests performed;
-- security/performance implications;
-- migration or rollback requirements;
-- documentation impact.
-
-## Tests
-
-Changes should include the narrowest useful tests:
-
-- unit tests for domain behavior;
-- integration tests for PostGIS/GeoServer contracts;
-- geometry validity fixtures;
-- architecture tests where dependency rules matter;
-- performance tests for hot spatial paths.
-
-## License
-
-By contributing, you agree that your contributions are licensed under Apache-2.0.
+Contributions are licensed under [Apache-2.0](LICENSE). Report suspected vulnerabilities through the [security policy](SECURITY.md).

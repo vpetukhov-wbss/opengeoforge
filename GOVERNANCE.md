@@ -22,7 +22,7 @@ Maintainers are responsible for:
 
 ## Architecture decisions
 
-Create ADRs under `docs/adr/` for decisions that are expensive to reverse or affect multiple components.
+Create ADRs under [`docs/architecture/decisions/`](docs/architecture/decisions/) for decisions that are expensive to reverse or affect multiple components.
 
 ## Future governance
 

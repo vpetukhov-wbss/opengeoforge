@@ -1,53 +1,28 @@
-# Architecture Overview
+# Architecture
 
-OpenGeoForge separates application concerns from GIS infrastructure.
+OpenGeoForge exposes an HTTP API that keeps storage and GIS rendering private. The reference clients are optional; they use the same contracts as external applications.
 
-## Public boundary
+## Current deployment
 
-The .NET Gateway is the public API.
+| Component | Responsibility |
+| --- | --- |
+| `GeoGateway.Api` | Authentication, authorization, bounded reference queries, WMS, workspace administration and audit |
+| PostgreSQL / PostGIS | Canonical geometry, workspace metadata, memberships, grants and committed audit records |
+| GeoServer | Reference-layer rendering from approved read-only database views |
+| GeoWebCache | Private tile storage, grid/format restrictions and disk quotas |
+| Redis | Private, volatile service available for future application-level caching |
+| Expo web / OpenLayers | Administration console / reference map, with generated HTTP contracts |
 
-Clients should not directly access:
-- GeoServer administration;
-- GeoServer REST configuration;
-- PostgreSQL/PostGIS;
-- Redis;
-- GeoWebCache administrative APIs.
+In private staging, Caddy serves the two browser clients and forwards application requests to the Gateway. PostgreSQL, Redis and GeoServer have no public listeners. See the [staging deployment](../deployment/homelab-staging.md) for the actual network boundary.
 
-## Runtime components
+## Data and access
 
-### GeoGateway.Api
-- authentication and authorization;
-- application/tenant context;
-- Vertical Slice use cases;
-- GeoJSON contracts;
-- bounded spatial queries;
-- approved WMS/WMTS/MVT proxy routes;
-- editing, auditing and concurrency;
-- rate limiting;
-- OpenTelemetry.
+PostGIS is authoritative. The Gateway uses parameterized Npgsql queries; clients cannot send SQL or unrestricted CQL. GeoJSON is the default feature interchange. GeoServer renders the approved reference views through a separate read-only role. The Gateway enforces signed scopes and exact layer grants; workspace administration also checks current database assignments.
 
-### PostgreSQL/PostGIS
-Canonical spatial source of truth.
+The workspace catalogue stores ownership, settings and publication metadata. Publishing metadata is not the same as provisioning a spatial layer or enabling feature delivery. See the [publication boundary](../api/workspace-layer-catalog.md#publication-boundary).
 
-### GeoServer
-Private rendering and OGC interoperability engine.
+## Planned boundaries
 
-### GeoWebCache
-Tile caching for stable/high-read map products.
+Feature writes, durable import/export/cache jobs, public tile delivery and operational telemetry have separate roadmap issues. There is currently no Worker deployment or implemented gRPC service boundary. Use in-process features until a separate process is justified. GeoServer is accessed over HTTP/OGC/REST, PostGIS over Npgsql.
 
-### Redis
-Short-lived application cache, coordination and invalidation messaging.
-
-### Worker
-Long-running imports, exports, materialized-view refreshes, cache jobs and maintenance.
-
-## gRPC
-
-GeoServer itself is not treated as a gRPC server.
-
-Use:
-- HTTP/OGC/REST between OpenGeoForge and GeoServer;
-- Npgsql between .NET and PostGIS;
-- gRPC only for justified internal .NET service boundaries.
-
-Start in-process when a boundary does not yet need a separate deployment.
+See [architecture principles](principles.md), [decisions](decisions/) and the [roadmap](../../ROADMAP.md).

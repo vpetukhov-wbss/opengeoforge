@@ -1,6 +1,6 @@
 # Administration web client
 
-The optional Expo web app uses the public Gateway. The first Super Admin flow covers workspace creation, metadata changes, pause and resume, delegation, draft layer registration and initial layer grants. The separate browser map acceptance app stays available at its own entry point.
+The Expo web console manages workspaces, membership, delegation, layer catalogue publication and scoped audit. It uses generated Gateway API contracts. The separate OpenLayers reference map is available at its own entry point. For a retained installation, use the [private staging guide](../deployment/homelab-staging.md), not the disposable demo below.
 
 ## Start a disposable demo
 
