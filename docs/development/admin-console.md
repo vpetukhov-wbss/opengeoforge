@@ -51,7 +51,8 @@ origin for other deployments.
 ## Workspace Admin walkthrough
 
 1. Sign out and enter the `console-workspace` token. With multiple assignments, select
-   the intended workspace in the header. Check its name in the sidebar.
+   the intended workspace in the header. Check its name in the sidebar. The overview
+   opens first and links to the catalogue, membership and audit.
 2. Open **Members & access**, select **Add member** and use issuer
    `https://opengeoforge-ci.invalid` with subject `console-member`. Save, choose the
    layer and grant Discover. The available operations come from your effective access
@@ -93,3 +94,19 @@ Use event details to inspect exact actor identity, resource and correlation ID, 
 to read older entries. Search/status filters apply only to loaded events. Workspace
 readers see their selected active workspace only; refreshing after revocation hides prior
 rows and shows the access denial. Configure the separate audit reader secret before use.
+
+## Workspace overview
+
+The workspace landing page follows Figma frame 30:3475. It reads the first 50
+visible layers and first 50 assigned members, plus the latest three committed
+workspace audit events, through the existing generated API. Counts describe only
+the returned, authorized pages; a cursor is indicated as more available. The
+catalogue and membership panels provide full paginated navigation. Feature totals,
+import progress and staged review are explicitly unavailable until their underlying
+scoped APIs (#19, #23, #25, #67) exist; no sample counts or inactive job controls
+are displayed. The view refreshes on entry and has a manual refresh. A 401/403
+removes all previous overview data, including audit entries.
+
+The browser acceptance verifies read-only access, actual layer and member data,
+navigation, scope switching, unavailable metrics and revocation without renewing
+the access token.
