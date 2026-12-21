@@ -32,7 +32,7 @@ test('layer settings persist, reject stale writes, and require live edit authori
   await page.getByLabel('Display name').fill('Water meters updated');
   await page.getByLabel('Description').fill('Verified metadata');
   await page.getByLabel('Colour').fill('#235678');
-  await page.getByLabel('Opacity').fill('0.45');
+  await page.getByLabel('Opacity', { exact: true }).fill('0.45');
   await expect(page.getByRole('img', { name: /Point symbol, #235678, opacity 0.45/ })).toBeVisible();
   await page.getByRole('button', { name: 'Save settings' }).click();
   await expect(page.getByRole('status')).toContainText('Layer settings saved.');
