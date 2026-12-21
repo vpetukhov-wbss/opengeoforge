@@ -1,0 +1,79 @@
+# Dedicated, private HomeLab staging only. Do not combine with compose.ci/admin.yaml.
+services:
+  gateway:
+    image: opengeoforge-gateway-staging:${OGF_RELEASE:?Set OGF_RELEASE to the checked-out SHA}
+    build:
+      context: .
+      dockerfile: deploy/ci/Gateway.Dockerfile
+    platform: linux/amd64
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_HTTP_PORTS: '8080'
+      AllowedHosts: gateway
+      FeatureQueries__Enabled: 'true'
+      FeatureQueries__Host: postgres
+      FeatureQueries__UseTls: 'false' # Internal single-host network only.
+      FeatureQueries__PasswordFile: /run/secrets/query_reader_password
+      WorkspaceDirectory__Enabled: 'true'
+      WorkspaceDirectory__Host: postgres
+      WorkspaceDirectory__UseTls: 'false'
+      WorkspaceDirectory__PasswordFile: /run/secrets/workspace_directory_password
+      AccessControl__Enabled: 'true'
+      AccessControl__Issuer: https://opengeoforge-staging.invalid
+      AccessControl__Audience: opengeoforge-staging
+      AccessControl__TenantId: staging
+      AccessControl__SigningKeysFile: /run/secrets/staging_jwks
+      Wms__Enabled: 'true'
+      Wms__Origin: http://geoserver:8080
+      Wms__AllowInsecureHttp: 'true'
+    secrets:
+      - query_reader_password
+      - workspace_directory_password
+      - staging_jwks
+    networks: [private]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      geoserver:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 256
+    logging: &logs
+      driver: json-file
+      options: {max-size: 10m, max-file: '3'}
+
+  edge:
+    # Same immutable Caddy runtime pin as HomeLab's current images.yml.
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    platform: linux/amd64
+    user: '1000:1000'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /data:mode=1777
+      - /config:mode=1777
+      - /tmp:mode=1777
+    volumes:
+      - ./deploy/staging/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./.local/staging/web:/srv/web:ro
+    networks: [private, ingress]
+    ports:
+      - '127.0.0.1:${OGF_STAGING_PORT:-18095}:8080'
+    depends_on: [gateway]
+    restart: unless-stopped
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 128
+    logging: *logs
+
+networks:
+  ingress: {}
+
+secrets:
+  staging_jwks:
+    file: ./.local/staging/auth/public-jwks.json

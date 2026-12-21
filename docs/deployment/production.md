@@ -46,3 +46,6 @@ Normally rebuildable:
 2. dedicated/managed PostgreSQL;
 3. separate Gateway/GeoServer hosts;
 4. multiple replicas when real load/availability requires them.
+
+For a private single-host HomeLab profile and operator walkthrough, see
+[HomeLab staging](homelab-staging.md). It is deliberately separate from production.

@@ -1,0 +1,66 @@
+name: HomeLab staging
+
+on:
+  pull_request:
+    paths:
+      - 'compose*.yaml'
+      - 'deploy/**'
+      - 'scripts/**'
+      - 'database/**'
+      - 'src/**'
+      - 'apps/**'
+      - '.github/workflows/homelab-staging.yml'
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify-staging:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      COMPOSE_PROJECT_NAME: opengeoforge-staging-ci-${{ github.run_id }}-${{ github.run_attempt }}
+      DOCKER_CONFIG: /tmp/opengeoforge-staging-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.23.0'
+          package-manager-cache: false
+      - name: Install verified Compose
+        run: |
+          mkdir -p "$DOCKER_CONFIG/cli-plugins"
+          curl --fail --silent --show-error --location \
+            https://github.com/docker/compose/releases/download/v5.8.1/docker-compose-linux-x86_64 \
+            --output "$DOCKER_CONFIG/cli-plugins/docker-compose"
+          printf 'cf2713394ca63900da5d00e0be12045634cea93a504e1ab2f2ae24eed7f2d359  %s\n' \
+            "$DOCKER_CONFIG/cli-plugins/docker-compose" | sha256sum --check
+          chmod +x "$DOCKER_CONFIG/cli-plugins/docker-compose"
+      - name: Start persistent isolated staging
+        run: bash scripts/staging/up.sh
+      - name: Check signed identity, map and network boundary
+        run: |
+          export OGF_RELEASE=$(git rev-parse HEAD)
+          python3 scripts/staging/auth.py issue platform staging-check
+          python3 scripts/staging/auth.py issue member staging-member
+          python3 scripts/staging/check.py \
+            --platform-token .local/staging/auth/staging-check-platform.jwt \
+            --member-token .local/staging/auth/staging-member-member.jwt
+          for service in postgres geoserver redis gateway; do
+            container=$(docker compose -f compose.yaml -f compose.staging.yaml ps -q "$service")
+            bindings=$(docker inspect --format '{{json .HostConfig.PortBindings}}' "$container")
+            test "$bindings" = 'null' || test "$bindings" = '{}'
+          done
+          edge=$(docker compose -f compose.yaml -f compose.staging.yaml ps -q edge)
+          test "$(docker inspect --format '{{(index (index .HostConfig.PortBindings "8080/tcp") 0).HostIp}}' "$edge")" = 127.0.0.1
+          docker compose -f compose.yaml -f compose.staging.yaml restart gateway edge
+          python3 scripts/staging/check.py --platform-token .local/staging/auth/staging-check-platform.jwt
+      - name: Remove disposable CI project only
+        if: always()
+        run: |
+          export OGF_RELEASE=$(git rev-parse HEAD)
+          docker compose -f compose.yaml -f compose.staging.yaml down --volumes --remove-orphans
