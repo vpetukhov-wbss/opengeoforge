@@ -3,9 +3,10 @@ import type { Gateway, Schema } from '../../infrastructure/api/gateway';
 import { Navigation, NavItem } from '../admin/Navigation';
 import { Directory } from './Directory';
 import { WorkspaceForm } from './WorkspaceForm';
+import { AuditLog } from '../audit/AuditLog';
 import { Assignments } from './Assignments';
 
-type Page = 'directory' | 'create' | 'edit' | 'access';
+type Page = 'directory' | 'create' | 'edit' | 'access' | 'audit';
 type Workspace = Schema['WorkspaceResponse'];
 
 export function Platform({ api, access }: { api: Gateway; access: Schema['AdminContextResponse'] }) {
@@ -23,10 +24,11 @@ export function Platform({ api, access }: { api: Gateway; access: Schema['AdminC
 
   return <>
     <Navigation role="Super Admin" scope="Entire installation">
-      {(access.canReadPlatform || access.canWritePlatform) && <NavItem icon="folder" active={page !== 'access'}
+      {(access.canReadPlatform || access.canWritePlatform) && <NavItem icon="folder" active={page !== 'access' && page !== 'audit'}
         onClick={() => show('directory')}>Workspaces</NavItem>}
       {(access.canReadPlatform || access.canDelegatePlatform) && <NavItem icon="shield" active={page === 'access'}
         onClick={() => show('access', selection)}>Platform access</NavItem>}
+      {access.canReadPlatform && <NavItem icon="audit" active={page === 'audit'} onClick={() => show('audit')}>Audit log</NavItem>}
     </Navigation>
     <main className="content">
       {notice && <p role="status" className="notice positive">{notice}</p>}
@@ -39,6 +41,7 @@ export function Platform({ api, access }: { api: Gateway; access: Schema['AdminC
           show(page === 'create' && access.canDelegatePlatform ? 'access' : 'directory', result);
           setNotice(result.metadata.displayName + (page === 'create' ? ' created.' : ' updated.'));
         }} />}
+      {page === 'audit' && access.canReadPlatform && <AuditLog api={api} scope={{ kind: 'platform' }} />}
       {page === 'access' && <Assignments api={api} access={access} workspace={selection}
         select={workspace => show('access', workspace)} />}
     </main>

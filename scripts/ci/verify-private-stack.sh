@@ -16,7 +16,7 @@ compose=(docker compose --file compose.yaml --file compose.ci.yaml)
 "${compose[@]}" config --quiet
 # Compose file-backed secrets preserve host permissions. Make only the ephemeral Gateway
 # secrets readable by its non-root container. The host parent directory stays private.
-chmod 0444 .local/development/secrets/{query_reader_password,workspace_directory_password}
+chmod 0444 .local/development/secrets/{query_reader_password,workspace_directory_password,audit_api_password}
 "${compose[@]}" build gateway
 "${compose[@]}" up --detach --wait --wait-timeout 300
 

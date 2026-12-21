@@ -42,8 +42,8 @@ public sealed class OpenApiContractTests(WebApplicationFactory<Program> applicat
             }
         }
         Assert.Equal([
-            "/api/v1/admin/context", "/api/v1/admin/workspaces", "/api/v1/admin/workspaces/{workspaceId}",
-            "/api/v1/admin/workspaces/{workspaceId}/layers", "/api/v1/admin/workspaces/{workspaceId}/layers/{layerId}",
+            "/api/v1/admin/audit", "/api/v1/admin/context", "/api/v1/admin/workspaces", "/api/v1/admin/workspaces/{workspaceId}",
+            "/api/v1/admin/workspaces/{workspaceId}/audit", "/api/v1/admin/workspaces/{workspaceId}/layers", "/api/v1/admin/workspaces/{workspaceId}/layers/{layerId}",
             "/api/v1/admin/workspaces/{workspaceId}/layers/{layerId}/grants",
             "/api/v1/admin/workspaces/{workspaceId}/layers/{layerId}/grants/{memberId}/{operation}",
             "/api/v1/admin/workspaces/{workspaceId}/layers/{layerId}/publish", "/api/v1/admin/workspaces/{workspaceId}/layers/{layerId}/withdraw",
@@ -57,6 +57,14 @@ public sealed class OpenApiContractTests(WebApplicationFactory<Program> applicat
         Assert.Equal("GetAdminContext", adminContext.GetProperty("operationId").GetString());
         Assert.True(adminContext.GetProperty("security")[0].TryGetProperty("Bearer", out _));
         Assert.Contains("AdminContextResponse", adminContext.GetProperty("responses").GetProperty("200").GetRawText());
+        foreach (var path in new[] { "/api/v1/admin/audit", "/api/v1/admin/workspaces/{workspaceId}/audit" })
+        {
+            var audit = paths.GetProperty(path).GetProperty("get");
+            Assert.True(audit.GetProperty("security")[0].TryGetProperty("Bearer", out _));
+            Assert.Contains("AdministrativeAuditResponse", audit.GetProperty("responses").GetProperty("200").GetRawText());
+            Assert.Contains(audit.GetProperty("parameters").EnumerateArray(), parameter =>
+                parameter.GetProperty("name").GetString() == "before" && parameter.GetProperty("schema").GetProperty("type").GetString() == "string");
+        }
         VerifyWorkspaceOperations(paths);
         VerifyWorkspaceMembershipOperations(paths);
         VerifyWorkspaceLayerOperations(paths);
