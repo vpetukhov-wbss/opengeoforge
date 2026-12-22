@@ -13,13 +13,16 @@ internal sealed class PostgresReadinessCheck(
     AdministrativeAuditReader audit,
     ILogger<PostgresReadinessCheck> logger) : IHealthCheck
 {
-    private static readonly TimeSpan MaximumSampleAge = TimeSpan.FromSeconds(20);
-    private volatile ProbeSample? latest;
+    internal static readonly TimeSpan MaximumSampleAge = TimeSpan.FromSeconds(20);
+    private volatile DependencyProbeSample? latest;
+
+    internal DependencyProbeSample? LatestSample => latest;
 
     internal bool Enabled => queries.Enabled || directory.Enabled || audit.Enabled;
 
     internal async Task ProbeAsync(CancellationToken stoppingToken)
     {
+        var started = Stopwatch.GetTimestamp();
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(4));
         var healthy = false;
@@ -52,7 +55,7 @@ internal sealed class PostgresReadinessCheck(
                 logger.LogWarning("A configured PostgreSQL readiness probe failed.");
             }
         }
-        latest = new ProbeSample(healthy, Stopwatch.GetTimestamp());
+        latest = DependencyProbeSample.Capture(healthy, started);
     }
 
     public Task<HealthCheckResult> CheckHealthAsync(
@@ -63,10 +66,8 @@ internal sealed class PostgresReadinessCheck(
 
         var sample = latest;
         return Task.FromResult(!Enabled ||
-            (sample is { Healthy: true } && Stopwatch.GetElapsedTime(sample.Timestamp) <= MaximumSampleAge)
+            (sample is { Healthy: true } && sample.IsFresh(MaximumSampleAge))
             ? HealthCheckResult.Healthy()
             : HealthCheckResult.Unhealthy("PostgreSQL readiness is unavailable."));
     }
-
-    private sealed record ProbeSample(bool Healthy, long Timestamp);
 }

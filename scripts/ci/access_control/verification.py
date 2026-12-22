@@ -36,6 +36,35 @@ def verify_admin_context(compose: list[str]) -> dict[str, int]:
     return evidence
 
 
+def verify_platform_operations(compose: list[str]) -> dict:
+    paths = ("/api/v1/admin/services", "/api/v1/admin/limits")
+    for path in paths:
+        for token, expected in ((None, 401), ("workspace-admin", 403), ("platform-writer", 403),
+                                ("platform-delegate", 403), ("platform-admin", 200)):
+            status, headers, body = request(compose, path, token)
+            assert status == expected and headers["cache-control"].strip() == "no-store"
+    status, _, body = request(compose, paths[0], "platform-admin")
+    assert status == 200
+    report = json.loads(body)
+    services = {entry["serviceId"]: entry for entry in report["services"]}
+    assert set(services) == {"gateway", "postgres", "geoserver", "geowebcache", "redis"}
+    for service in ("gateway", "postgres", "geoserver"):
+        assert services[service]["state"] == "healthy" and services[service]["observedAt"]
+        assert services[service]["requiredForReadiness"]
+    for service in ("postgres", "geoserver"):
+        assert services[service]["probeDurationMilliseconds"] >= 0
+    for service in ("redis", "geowebcache"):
+        assert services[service] == {"serviceId": service, "state": "unknown", "requiredForReadiness": False,
+                                     "observedAt": None, "probeDurationMilliseconds": None}
+    status, _, body = request(compose, paths[1], "platform-admin")
+    assert status == 200
+    assert json.loads(body) == {"requestsPerMinute": 120, "globalRequestsPerMinute": 600,
+                                "concurrentRequests": 16, "concurrentQueries": 8, "concurrentQueriesPerCaller": 2,
+                                "requestTimeoutSeconds": 12, "wmsRenderTimeoutSeconds": 8}
+    return {"platformRead": 200, "anonymous": 401, "workspaceAndWriteOnly": 403,
+            "observedServices": ["gateway", "postgres", "geoserver"]}
+
+
 def verify(compose: list[str]) -> dict:
     paths = ["/api/v1/layers", "/api/v1/layers/reference-points",
              "/api/v1/features/reference-points?bbox=23.31,42.69,23.33,42.71",
@@ -64,6 +93,7 @@ def verify(compose: list[str]) -> dict:
         status, _, _ = request(compose, path, "no-query-scope")
         assert status == 403
     evidence["adminContext"] = verify_admin_context(compose)
+    evidence["platformOperations"] = verify_platform_operations(compose)
     directory_statuses = {}
     for token, expected in (("platform-admin", 200), ("platform-writer", 403), ("platform-delegate", 403),
                             ("workspace-admin", 403), (None, 401)):

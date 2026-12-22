@@ -4,6 +4,7 @@ using GeoGateway.Api.Features.Administration.Audit;
 using GeoGateway.Api.Features.Administration.Layers;
 using GeoGateway.Api.Features.Administration.Membership;
 using GeoGateway.Api.Features.Administration.Membership.Data;
+using GeoGateway.Api.Features.Administration.Operations;
 using GeoGateway.Api.Features.Administration.Workspaces;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -41,6 +42,7 @@ internal static class AdministrationEndpoints
         group.MapWorkspaceMembership();
         group.MapWorkspaceLayers();
         group.MapAdministrativeAudit();
+        group.MapPlatformOperations();
         endpoints.MapEffectiveWorkspaceLayerPermissions();
         endpoints.MapPublishedWorkspaceLayers();
     }

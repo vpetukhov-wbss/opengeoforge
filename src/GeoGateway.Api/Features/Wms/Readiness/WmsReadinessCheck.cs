@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using GeoGateway.Api.Features.Catalog;
+using GeoGateway.Api.Features.Health;
 using GeoGateway.Api.Features.Wms.Configuration;
 using GeoGateway.Api.Features.Wms.Publication;
 using GeoGateway.Api.Features.Wms.Rendering;
@@ -14,7 +15,7 @@ internal sealed class WmsReadinessCheck(
     IHttpClientFactory clients,
     ILogger<WmsReadinessCheck> logger) : IHealthCheck
 {
-    private static readonly TimeSpan MaximumSampleAge = TimeSpan.FromSeconds(45);
+    internal static readonly TimeSpan MaximumSampleAge = TimeSpan.FromSeconds(45);
 
     private static readonly WmsMapRequest ProbeRequest = new()
     {
@@ -34,12 +35,15 @@ internal sealed class WmsReadinessCheck(
         Transparent = true
     };
 
-    private volatile ProbeSample? latest;
+    private volatile DependencyProbeSample? latest;
+
+    internal DependencyProbeSample? LatestSample => latest;
 
     internal bool Enabled => options.Value.ReadinessEnabled;
 
     internal async Task ProbeAsync(CancellationToken stoppingToken)
     {
+        var started = Stopwatch.GetTimestamp();
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(options.Value.RenderTimeoutSeconds));
         var healthy = false;
@@ -70,7 +74,7 @@ internal sealed class WmsReadinessCheck(
                 logger.LogWarning("The WMS readiness probe failed.");
             }
         }
-        latest = new ProbeSample(healthy, Stopwatch.GetTimestamp());
+        latest = DependencyProbeSample.Capture(healthy, started);
     }
 
     public Task<HealthCheckResult> CheckHealthAsync(
@@ -81,10 +85,8 @@ internal sealed class WmsReadinessCheck(
 
         var sample = latest;
         return Task.FromResult(!Enabled ||
-            (sample is { Healthy: true } && Stopwatch.GetElapsedTime(sample.Timestamp) <= MaximumSampleAge)
+            (sample is { Healthy: true } && sample.IsFresh(MaximumSampleAge))
             ? HealthCheckResult.Healthy()
             : HealthCheckResult.Unhealthy("WMS readiness is unavailable."));
     }
-
-    private sealed record ProbeSample(bool Healthy, long Timestamp);
 }

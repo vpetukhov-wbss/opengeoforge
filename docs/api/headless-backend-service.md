@@ -30,6 +30,7 @@ The backend contract remains independent of the reference React/Expo client.
 | [Reference feature queries](feature-queries.md) | `/api/v1/features/{layerId}`, `/api/v1/features/{layerId}/{featureId}`, `/api/v1/identify/{layerId}` |
 | [WMS rendering](wms.md) | `/maps/wms` |
 | [Workspace directory](workspace-directory.md), [membership](workspace-membership.md), [layer metadata](workspace-layer-catalog.md), [audit](administrative-audit.md) | `/api/v1/admin/context`, `/api/v1/admin/workspaces`, related scoped operations, `/api/v1/admin/audit` |
+| [Platform operations](platform-operations.md) | `/api/v1/admin/services`, `/api/v1/admin/limits` |
 | Startup health | `/health/live`, `/health/ready` |
 | OpenAPI | `/openapi/v1.json` in the Gateway; the private staging edge does not publish this route |
 

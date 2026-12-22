@@ -11,6 +11,14 @@ if (result.response.status !== 401 || result.data !== undefined
 
 console.log("Generated administration client passed the typed bearer challenge.");
 
+const platformServices = await client.GET("/api/v1/admin/services");
+const platformLimits = await client.GET("/api/v1/admin/limits");
+for (const result of [platformServices, platformLimits]) {
+    if (result.response.status !== 401 || result.error?.type !== "urn:opengeoforge:problem:authentication-required") {
+        throw new Error("The generated platform operations client did not receive a typed bearer challenge.");
+    }
+}
+
 const directory = await client.GET("/api/v1/admin/workspaces", { params: { query: { limit: 1 } } });
 const create = await client.POST("/api/v1/admin/workspaces", { body: { slug: "demo", displayName: "Demo" } });
 for (const result of [directory, create]) {
