@@ -72,8 +72,11 @@ compares public-route PNG pixels with those private fixtures, both WMS versions,
 axis controls and projected rendering. Its synthetic PNGs and sanitized evidence are
 retained for seven days as `wms-gateway-evidence`.
 
-This verifies deployment connectivity and actual process/HTTP behavior. **The Gateway's
-readiness remains a startup check, not a PostGIS dependency check.** Catalogue entries are
+This verifies deployment connectivity and actual process/HTTP behavior. The administrative
+audit gate stops its disposable PostgreSQL container, waits for readiness to return 503
+while liveness remains 200, restarts PostgreSQL and requires readiness to recover before
+reading committed audit records. Public health responses contain only the service name
+and status. Catalogue entries are
 compared against PostGIS extents/geometry/provenance. [Feature acceptance](../api/feature-queries.md)
 checks real geometry, publication filtering, pagination, vertex budgets, parallel reads and
 database lock timeout/recovery. [Access acceptance](../api/access-control.md) exercises

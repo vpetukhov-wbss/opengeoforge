@@ -33,6 +33,29 @@ A release is not production-ready if any required gate fails.
 - [ ] Audit records are created for edits.
 - [ ] Unbounded requests are rejected.
 
+## Gateway health
+
+`/health/live` reports process liveness. `/health/ready` requires completed startup and
+successful probes of the configured feature-query, workspace-directory and optional audit
+reader PostgreSQL roles. A disabled role is not a dependency. Each probe reuses its
+existing Npgsql data source and executes a fixed, zero-row SELECT against a representative
+relation. This checks connectivity, authentication and basic read access; it does not
+validate every permission, table, write path or spatial result.
+
+The Gateway probes at five-second intervals with a four-second cancellation budget,
+without overlapping cycles. HTTP health requests only read the latest aggregate result;
+no database work is triggered by traffic to the anonymous health endpoint. Readiness is
+unhealthy until the first successful probe, after a failed cycle or after 20 seconds
+without a fresh successful sample. Failures and recoveries log only a generic transition,
+never connection details or exception messages. HTTP 503 is not a reason to restart a
+live process during a database outage. Inspect protected service logs and the database
+from the private network, then wait for the next successful probe.
+
+The disposable CI stack tests an actual database stop and recovery and verifies the
+unchanged public health response. GeoServer/GeoWebCache/Redis health, capacity metrics,
+tracing, alerts and durable job monitoring remain open under #26/#68. No production
+readiness or recovery SLA is implied.
+
 ## Operations
 - [ ] Health endpoints work.
 - [ ] Metrics/logs/traces are available.

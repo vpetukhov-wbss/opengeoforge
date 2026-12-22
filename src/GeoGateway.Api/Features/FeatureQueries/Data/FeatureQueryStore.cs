@@ -48,6 +48,16 @@ internal sealed class FeatureQueryStore : IAsyncDisposable
         dataSource = builder.Build();
     }
 
+    internal async Task CheckReadinessAsync(CancellationToken cancellationToken)
+    {
+        if (dataSource is null)
+        {
+            return;
+        }
+        await using var command = dataSource.CreateCommand("SELECT id, geom FROM api_reference.reference_points LIMIT 0");
+        await command.ExecuteScalarAsync(cancellationToken);
+    }
+
     internal async Task<FeaturePage> ReadAsync(FeatureQuery query, CancellationToken cancellationToken)
     {
         if (dataSource is null)

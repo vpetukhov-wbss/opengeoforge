@@ -101,7 +101,9 @@ stop traffic and return to the last reviewed SHA only if the schema is unchanged
 restore into a new isolated project using matching sources. There are no inverse migrations.
 
 The smoke check verifies the HTML clients, protected administration, catalogue and hidden
-infrastructure routes; CI additionally uses real signed staging tokens, WMS and checks
+infrastructure routes. Gateway readiness also requires successful probes of the enabled
+PostgreSQL roles; see [Gateway health](../operations/production-readiness.md#gateway-health).
+CI additionally uses real signed staging tokens, WMS and checks
 container port mappings. CI exercises only its disposable Ubuntu stack, not the actual
 HomeLab. No remote login, live capacity check, TLS edge change or off-host restore drill
 is claimed. #26/#27 remain prerequisites for full production readiness under #28.

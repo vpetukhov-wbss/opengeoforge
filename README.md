@@ -48,7 +48,7 @@ curl --fail http://127.0.0.1:5080/api/v1/layers
 curl --fail http://127.0.0.1:5080/openapi/v1.json
 ```
 
-This starts the Gateway only, with its anonymous reference catalogue. Database-backed queries, WMS and administrative operations require their respective configured services. Startup readiness is not a dependency health check.
+This starts the Gateway only, with its anonymous reference catalogue. Database-backed queries, WMS and administrative operations require their respective configured services. Readiness checks startup and the enabled PostgreSQL roles; liveness remains process-only. GeoServer and Redis are not probed yet. See [Gateway health](docs/operations/production-readiness.md#gateway-health).
 
 For the complete stack, use one of the following guides:
 

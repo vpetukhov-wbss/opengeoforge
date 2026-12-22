@@ -21,8 +21,11 @@ builder.Services.AddOptions<GatewayOptions>()
     .BindConfiguration(GatewayOptions.SectionName)
     .ValidateOnStart();
 
+builder.Services.AddSingleton<PostgresReadinessCheck>();
+builder.Services.AddHostedService<PostgresReadinessMonitor>();
 builder.Services.AddHealthChecks()
-    .AddCheck<StartupReadinessCheck>("startup", tags: ["ready"]);
+    .AddCheck<StartupReadinessCheck>("startup", tags: ["ready"])
+    .AddCheck<PostgresReadinessCheck>("postgres", tags: ["ready"]);
 
 builder.Services.AddSingleton<PublishedLayerCatalog>();
 builder.Services.AddScoped<CallerLayerMetadata>();

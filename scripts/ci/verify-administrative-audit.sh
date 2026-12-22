@@ -13,7 +13,6 @@ test_runner="/usr/share/dotnet/sdk/$(dotnet --version)/vstest.console.dll"
 test_dll_dir="$PWD/tests/GeoGateway.Api.Tests/bin/Release/net10.0"
 results_dir="$PWD/artifacts/audit-tests"
 mkdir -p "$results_dir"
-compose=(docker compose --file compose.yaml)
 
 run_database_tests() {
   local test_filter="$1"
@@ -45,8 +44,7 @@ PY
 
 audit_tests=GeoGateway.Api.Tests.Administration.Audit.AdminAuditStoreDatabaseTests
 run_database_tests "FullyQualifiedName=$audit_tests.Writes_within_the_caller_transaction_and_enforces_audit_role_privileges" write.trx 1
-"${compose[@]}" restart --no-deps postgres
-"${compose[@]}" up --detach --wait --wait-timeout 60 postgres
+python3 scripts/ci/verify-postgres-readiness.py
 run_database_tests "FullyQualifiedName=$audit_tests.Reads_the_committed_audit_pages_after_database_restart" restart.trx 1
 run_database_tests "FullyQualifiedName~GeoGateway.Api.Tests.Administration.Workspaces.WorkspaceDirectoryDatabaseTests" workspace-directory.trx 2
 run_database_tests "FullyQualifiedName~GeoGateway.Api.Tests.Administration.Membership.WorkspaceMembershipDatabaseTests" workspace-membership.trx 2

@@ -41,6 +41,16 @@ internal sealed class AdministrativeAuditReader : IAsyncDisposable
         dataSource = builder.Build();
     }
 
+    internal async Task CheckReadinessAsync(CancellationToken cancellationToken)
+    {
+        if (dataSource is null)
+        {
+            return;
+        }
+        await using var command = dataSource.CreateCommand("SELECT event_id FROM administrative_audit.events LIMIT 0");
+        await command.ExecuteScalarAsync(cancellationToken);
+    }
+
     internal async Task<AdminAuditPage> ReadPlatformAsync(AdminAuditPageRequest page, CancellationToken cancellation)
     {
         await using var connection = await DataSource.OpenConnectionAsync(cancellation);
