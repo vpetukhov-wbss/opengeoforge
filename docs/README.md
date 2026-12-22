@@ -17,6 +17,7 @@
 - [Membership and grants](api/workspace-membership.md)
 - [Workspace layer metadata](api/workspace-layer-catalog.md)
 - [Administrative audit](api/administrative-audit.md)
+- [Platform operations](api/platform-operations.md)
 - [Backend-only integration](api/headless-backend-service.md)
 
 ## Architecture and spatial contracts

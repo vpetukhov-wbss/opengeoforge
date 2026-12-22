@@ -42,7 +42,7 @@ public sealed class OpenApiContractTests(WebApplicationFactory<Program> applicat
             }
         }
         Assert.Equal([
-            "/api/v1/admin/audit", "/api/v1/admin/context", "/api/v1/admin/workspaces", "/api/v1/admin/workspaces/{workspaceId}",
+            "/api/v1/admin/audit", "/api/v1/admin/context", "/api/v1/admin/limits", "/api/v1/admin/services", "/api/v1/admin/workspaces", "/api/v1/admin/workspaces/{workspaceId}",
             "/api/v1/admin/workspaces/{workspaceId}/audit", "/api/v1/admin/workspaces/{workspaceId}/layers", "/api/v1/admin/workspaces/{workspaceId}/layers/{layerId}",
             "/api/v1/admin/workspaces/{workspaceId}/layers/{layerId}/grants",
             "/api/v1/admin/workspaces/{workspaceId}/layers/{layerId}/grants/{memberId}/{operation}",
@@ -65,6 +65,12 @@ public sealed class OpenApiContractTests(WebApplicationFactory<Program> applicat
             Assert.Contains(audit.GetProperty("parameters").EnumerateArray(), parameter =>
                 parameter.GetProperty("name").GetString() == "before" && parameter.GetProperty("schema").GetProperty("type").GetString() == "string");
         }
+        var services = paths.GetProperty("/api/v1/admin/services").GetProperty("get");
+        var limits = paths.GetProperty("/api/v1/admin/limits").GetProperty("get");
+        Assert.True(services.GetProperty("security")[0].TryGetProperty("Bearer", out _));
+        Assert.True(limits.GetProperty("security")[0].TryGetProperty("Bearer", out _));
+        Assert.Contains("PlatformServicesResponse", services.GetProperty("responses").GetProperty("200").GetRawText());
+        Assert.Contains("PlatformLimitsResponse", limits.GetProperty("responses").GetProperty("200").GetRawText());
         VerifyWorkspaceOperations(paths);
         VerifyWorkspaceMembershipOperations(paths);
         VerifyWorkspaceLayerOperations(paths);
