@@ -110,3 +110,18 @@ removes all previous overview data, including audit entries.
 The browser acceptance verifies read-only access, actual layer and member data,
 navigation, scope switching, unavailable metrics and revocation without renewing
 the access token.
+
+## Platform overview
+
+The platform landing page follows frame 30:1721. Explicit platform read access
+is required. Metrics are derived from the first 50 workspaces, and the five-row
+preview navigates to the selected workspace's administrator assignments or the
+full directory. A cursor indicates that more workspaces are available. Slugs
+replace installation-wide administrator and layer aggregates until an aggregate
+endpoint exists; querying every workspace for these counts would exceed the
+bounded dashboard read (and platform-read alone does not grant layer access).
+Core service health, quotas and job totals are intentionally unavailable. A
+successful directory request confirms only that the administrative Gateway API
+responds, not that any individual dependency is healthy. Refresh and re-entry
+recheck authorization and hide previous rows on error. Write-only/delegation-only
+accounts continue to start at their authorized action rather than the overview.

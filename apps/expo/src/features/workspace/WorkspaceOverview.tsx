@@ -2,18 +2,13 @@ import { useQuery } from '@tanstack/react-query';
 import { GatewayError, required } from '../../infrastructure/api/gateway';
 import { Failure, Icon, Status, Title } from '../admin/Controls';
 import type { WorkspaceProps } from './Workspace';
+import { OverviewMetric } from '../admin/OverviewMetric';
 
 type Props = WorkspaceProps & {
   manageLayers: (layerId?: string) => void;
   manageMembers: () => void;
   viewAudit: () => void;
 };
-
-function Metric({ label, value, note }: { label: string; value: string; note: string }) {
-  return <section className="panel overview-metric" aria-label={label}>
-    <h2>{label}</h2><strong>{value}</strong><p>{note}</p>
-  </section>;
-}
 
 export function WorkspaceOverview({ api, workspaceId, name, manageLayers, manageMembers, viewAudit }: Props) {
   const summary = useQuery({
@@ -55,12 +50,12 @@ export function WorkspaceOverview({ api, workspaceId, name, manageLayers, manage
     {pending ? <p role="status">Loading workspace overview…</p> : denied ? <Failure error={denied} retry={refresh} /> :
       summary.isError ? <Failure error={summary.error} retry={refresh} /> : summary.isSuccess && <>
         <div className="overview-metrics" aria-label="Workspace summary">
-          <Metric label="Published layers" value={String(published)}
+          <OverviewMetric label="Published layers" value={String(published)}
             note={`${draft} draft · ${summary.data.layers.nextCursor ? 'First 50 visible layers' : 'Visible catalogue'}`} />
-          <Metric label="Members" value={String(members.length)}
+          <OverviewMetric label="Members" value={String(members.length)}
             note={`${admins} administrator${admins === 1 ? '' : 's'}${summary.data.members.nextCursor ? ' · First 50 members' : ''}`} />
-          <Metric label="Imports in progress" value="—" note="Job data not available" />
-          <Metric label="Ready for review" value="—" note="Staged review not available" />
+          <OverviewMetric label="Imports in progress" value="—" note="Job data not available" />
+          <OverviewMetric label="Ready for review" value="—" note="Staged review not available" />
         </div>
         <div className="notice">
           <div><strong>Data jobs are not connected</strong>
