@@ -182,3 +182,12 @@ footer { padding: 9px 12px; background: var(--paper); }
 @media (max-width: 420px) {
   .overview-metrics { grid-template-columns: minmax(0, 1fr); }
 }
+.overview-service { padding: 9px 0; min-height: 45px; }
+.overview-service > span:first-child { color: var(--secondary); }
+.overview-service .badge { flex: none; }
+.overview-service + p { padding-top: 10px; border-top: 1px solid var(--fine); }
+.symbol-preview { display: grid; place-items: center; min-height: 180px; background: var(--paper); border: 1px solid var(--fine); border-radius: 8px; }
+.symbol-preview > span { display: block; }
+.symbol-point { width: 30px; height: 30px; border-radius: 50%; }
+.symbol-linestring { width: 65%; height: 8px; transform: rotate(-15deg); border-radius: 4px; }
+.symbol-polygon { width: 45%; height: 90px; clip-path: polygon(15% 0, 100% 20%, 85% 100%, 0 70%); }
