@@ -136,11 +136,12 @@ curl --fail http://127.0.0.1:5080/api/v1/layers/reference-points
 curl --fail http://127.0.0.1:5080/openapi/v1.json
 ```
 
-Both health routes return `{"service":"OpenGeoForge","status":"Healthy"}` after startup.
-Liveness tests the HTTP process only. Readiness checks completed application startup;
-**it does not yet verify PostGIS, GeoServer or Redis**. Future dependency checks must use
-the `ready` tag. Degraded/unhealthy readiness returns HTTP 503; diagnostics and exception
-messages are omitted from the public response, and health responses are not cacheable.
+Both health routes return `{"service":"OpenGeoForge","status":"Healthy"}` when ready.
+Liveness tests the HTTP process only. Readiness checks startup and the last successful
+probe of each enabled PostgreSQL role (feature queries, workspace directory and audit
+reader). It reports HTTP 503 before the first successful probe, during failure or when
+the sample expires. GeoServer and Redis are not checked yet. Public responses omit
+dependency diagnostics and are not cacheable. See [production readiness](docs/operations/production-readiness.md#gateway-health).
 
 `Gateway:ServiceName` is validated at startup (1–64 characters, not whitespace). Override
 it with `Gateway__ServiceName` or the normal .NET configuration providers. No credentials

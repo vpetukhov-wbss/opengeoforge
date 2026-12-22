@@ -48,6 +48,16 @@ internal sealed class WorkspaceDirectoryStore : IAsyncDisposable
         dataSource = builder.Build();
     }
 
+    internal async Task CheckReadinessAsync(CancellationToken cancellationToken)
+    {
+        if (dataSource is null)
+        {
+            return;
+        }
+        await using var command = dataSource.CreateCommand("SELECT workspace_id FROM workspace_directory.workspaces LIMIT 0");
+        await command.ExecuteScalarAsync(cancellationToken);
+    }
+
     internal async Task<WorkspaceListResponse> ListAsync(WorkspacePageRequest page, CancellationToken cancellationToken)
     {
         await using var command = WorkspaceDirectorySql.List(DataSource, page);
