@@ -59,6 +59,8 @@ jobs:
           test "$(docker inspect --format '{{(index (index .HostConfig.PortBindings "8080/tcp") 0).HostIp}}' "$edge")" = 127.0.0.1
           docker compose -f compose.yaml -f compose.staging.yaml restart gateway edge
           python3 scripts/staging/check.py --platform-token .local/staging/auth/staging-check-platform.jwt
+      - name: Verify private staging cache status
+        run: bash scripts/staging/cache-status.sh --wait-timeout 75
       - name: Remove disposable CI project only
         if: always()
         run: |

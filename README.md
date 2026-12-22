@@ -48,7 +48,7 @@ curl --fail http://127.0.0.1:5080/api/v1/layers
 curl --fail http://127.0.0.1:5080/openapi/v1.json
 ```
 
-This starts the Gateway only, with its anonymous reference catalogue. Database-backed queries, WMS and administrative operations require their respective configured services. Readiness checks startup and the enabled PostgreSQL roles. CI and HomeLab staging also probe the configured GeoServer WMS renderer; liveness remains process-only. Redis is not probed by the Gateway yet. See [Gateway health](docs/operations/production-readiness.md#gateway-health).
+This starts the Gateway only, with its anonymous reference catalogue. Database-backed queries, WMS and administrative operations require their respective configured services. Readiness checks startup and the enabled PostgreSQL roles. CI and HomeLab staging also probe the configured GeoServer WMS renderer; liveness remains process-only. Redis and GeoWebCache are observed separately with the [private cache status command](docs/operations/production-readiness.md#private-cache-status), not Gateway readiness dependencies. See [Gateway health](docs/operations/production-readiness.md#gateway-health).
 
 For the complete stack, use one of the following guides:
 
