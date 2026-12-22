@@ -102,7 +102,7 @@ restore into a new isolated project using matching sources. There are no inverse
 
 The smoke check verifies the HTML clients, protected administration, catalogue and hidden
 infrastructure routes. Gateway readiness also requires successful probes of the enabled
-PostgreSQL roles; see [Gateway health](../operations/production-readiness.md#gateway-health).
+PostgreSQL roles and the configured GeoServer WMS renderer; see [Gateway health](../operations/production-readiness.md#gateway-health).
 CI additionally uses real signed staging tokens, WMS and checks
 container port mappings. CI exercises only its disposable Ubuntu stack, not the actual
 HomeLab. No remote login, live capacity check, TLS edge change or off-host restore drill

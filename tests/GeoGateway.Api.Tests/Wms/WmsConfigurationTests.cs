@@ -7,6 +7,7 @@ public sealed class WmsConfigurationTests
 {
     [Theory]
     [InlineData("Wms:Enabled", "true", "Enabled Wms requires")]
+    [InlineData("Wms:ReadinessEnabled", "true", "Wms:ReadinessEnabled")]
     [InlineData("Wms:RenderTimeoutSeconds", "0", "Wms:RenderTimeoutSeconds")]
     [InlineData("Wms:RenderTimeoutSeconds", "11", "Wms:RenderTimeoutSeconds")]
     public async Task Invalid_settings_fail_startup_with_named_rules(string setting, string value, string error)

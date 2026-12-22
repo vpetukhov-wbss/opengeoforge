@@ -75,8 +75,9 @@ retained for seven days as `wms-gateway-evidence`.
 This verifies deployment connectivity and actual process/HTTP behavior. The administrative
 audit gate stops its disposable PostgreSQL container, waits for readiness to return 503
 while liveness remains 200, restarts PostgreSQL and requires readiness to recover before
-reading committed audit records. Public health responses contain only the service name
-and status. Catalogue entries are
+reading committed audit records. A separate GeoServer gate stops the private renderer,
+checks readiness 503 and liveness 200 from Redis, restarts the renderer and verifies readiness
+recovers. Public health responses contain only the service name and status. Catalogue entries are
 compared against PostGIS extents/geometry/provenance. [Feature acceptance](../api/feature-queries.md)
 checks real geometry, publication filtering, pagination, vertex budgets, parallel reads and
 database lock timeout/recovery. [Access acceptance](../api/access-control.md) exercises

@@ -10,7 +10,8 @@ from access_control.http_probe import request
 
 
 def await_health(compose: list[str], path: str, expected: int, state: str) -> None:
-    deadline = time.monotonic() + 40
+    # Recovery also waits for the WMS probe to see GeoServer reconnect to PostgreSQL.
+    deadline = time.monotonic() + (90 if expected == 200 else 40)
     while time.monotonic() < deadline:
         status, headers, body = request(compose, path, token=None)
         if status == expected:
