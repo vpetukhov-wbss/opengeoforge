@@ -1,5 +1,6 @@
 """Read cache service status from the private Compose stack, without changing it."""
 
+import argparse
 from datetime import datetime, timezone
 import json
 import os
@@ -17,6 +18,11 @@ from catalog import GeoServerCatalog  # noqa: E402
 REDIS_METRICS = {"usedMemoryBytes": None, "maxMemoryBytes": None}
 GWC_METRICS = {"quotaEnabled": None, "globalQuotaBytes": None,
                "filesystemSizeBytes": None, "filesystemAvailableBytes": None}
+PROBE_ERRORS = (OSError, subprocess.SubprocessError, ValueError, KeyError, RuntimeError, ET.ParseError)
+
+
+class CacheProbeError(RuntimeError):
+    """An allowlisted operation name, never a dependency diagnostic."""
 
 
 def private_exec(service: str, *command: str) -> str:
@@ -82,29 +88,44 @@ def filesystem_metrics(response: str) -> dict:
 
 def probe_geowebcache() -> tuple[str, dict]:
     catalog = GeoServerCatalog()
-    _, capabilities = catalog.request(
-        "GET", "gwc/service/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetCapabilities",
-        authenticated=False, allowed=(200,),
-    )
-    root = ET.fromstring(capabilities)
-    if root.tag.split("}")[-1] != "Capabilities" or root.find(".//{*}Contents/{*}Layer") is None:
-        raise ValueError("No WMTS tile layers were advertised.")
-    _, quota = catalog.request("GET", "gwc/rest/diskquota.xml", allowed=(200,))
-    metrics = quota_metrics(quota)
-    metrics.update(filesystem_metrics(private_exec("geoserver", "df", "-Pk", "/opt/geowebcache")))
+    stage = "wmts-capabilities"
+    try:
+        # Use the same private workspace and identity as the verified reference WMTS requests.
+        _, capabilities = catalog.request(
+            "GET", "reference/gwc/service/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetCapabilities",
+            allowed=(200,),
+        )
+        root = ET.fromstring(capabilities)
+        if root.tag.split("}")[-1] != "Capabilities" or root.find(".//{*}Contents/{*}Layer") is None:
+            raise ValueError("No WMTS tile layers were advertised.")
+        stage = "disk-quota"
+        _, quota = catalog.request("GET", "gwc/rest/diskquota.xml", allowed=(200,))
+        metrics = quota_metrics(quota)
+        stage = "filesystem"
+        metrics.update(filesystem_metrics(private_exec("geoserver", "df", "-Pk", "/opt/geowebcache")))
+    except PROBE_ERRORS:
+        raise CacheProbeError(stage) from None
     healthy = metrics["quotaEnabled"] and (metrics["globalQuotaBytes"] or 0) > 0 and metrics["filesystemAvailableBytes"] > 0
     return ("healthy" if healthy else "degraded"), metrics
 
 
 def observe(probe, empty_metrics: dict) -> dict:
     started = time.monotonic()
+    failed_stage = None
     try:
         status, metrics = probe()
-    except (OSError, subprocess.SubprocessError, ValueError, KeyError, RuntimeError, ET.ParseError):
+    except CacheProbeError as error:
+        # Only the three fixed stage names may leave the probe.
+        failed_stage = error.args[0] if error.args and error.args[0] in (
+            "wmts-capabilities", "disk-quota", "filesystem") else "probe"
+        status, metrics = "unavailable", dict(empty_metrics)
+    except PROBE_ERRORS:
         # Never pass backend exceptions, commands, stderr, addresses or response bodies to the caller.
+        failed_stage = "probe"
         status, metrics = "unavailable", dict(empty_metrics)
     return {
         "status": status,
+        "failedStage": failed_stage,
         "observedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "durationMs": round((time.monotonic() - started) * 1000),
         "metrics": metrics,
@@ -116,14 +137,33 @@ def snapshot() -> dict:
             "geowebcache": observe(probe_geowebcache, GWC_METRICS)}
 
 
+def wait_for_healthy(timeout: float) -> dict:
+    """Poll during startup/recovery; return the actual final observation on timeout."""
+    deadline = time.monotonic() + timeout
+    while True:
+        result = snapshot()
+        if all(service["status"] == "healthy" for service in result.values()):
+            return result
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return result
+        time.sleep(min(2, remaining))
+
+
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--wait-timeout", type=int, default=0,
+                        help="Wait for cache startup/recovery (0–120 seconds).")
+    args = parser.parse_args()
+    if not 0 <= args.wait_timeout <= 120:
+        parser.error("--wait-timeout must be between 0 and 120")
     # The staging wrapper also verifies checkout ownership of the running services.
     project = os.environ.get("COMPOSE_PROJECT_NAME", "")
     marker = ROOT / ".local/staging/project"
     if not re.fullmatch(r"opengeoforge-staging(-[a-z0-9]+)*", project) or not marker.is_file() \
             or marker.is_symlink() or marker.read_text().strip() != project:
         raise SystemExit("Run the cache status command from a dedicated staging checkout.")
-    result = snapshot()
+    result = wait_for_healthy(args.wait_timeout)
     print(json.dumps(result, indent=2))
     return 0 if all(service["status"] == "healthy" for service in result.values()) else 1
 

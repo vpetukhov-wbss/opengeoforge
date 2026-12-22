@@ -60,7 +60,7 @@ jobs:
           docker compose -f compose.yaml -f compose.staging.yaml restart gateway edge
           python3 scripts/staging/check.py --platform-token .local/staging/auth/staging-check-platform.jwt
       - name: Verify private staging cache status
-        run: bash scripts/staging/cache-status.sh
+        run: bash scripts/staging/cache-status.sh --wait-timeout 75
       - name: Remove disposable CI project only
         if: always()
         run: |

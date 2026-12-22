@@ -51,6 +51,36 @@ class CacheStatusTests(unittest.TestCase):
                 self.assertNotIn("secret", json.dumps(result))
                 self.assertNotIn("private", json.dumps(result))
 
+    def test_wait_for_healthy_returns_only_a_new_healthy_observation(self):
+        failed = {"redis": {"status": "healthy"}, "geowebcache": {"status": "unavailable"}}
+        recovered = {"redis": {"status": "healthy"}, "geowebcache": {"status": "healthy"}}
+        with patch.object(cache_status, "snapshot", side_effect=[failed, recovered]) as read, \
+                patch.object(cache_status.time, "monotonic", side_effect=[100, 101]), \
+                patch.object(cache_status.time, "sleep") as pause:
+            self.assertEqual(recovered, cache_status.wait_for_healthy(75))
+        self.assertEqual(2, read.call_count)
+        pause.assert_called_once_with(2)
+
+    def test_wait_for_healthy_does_not_hide_unavailable_status_after_deadline(self):
+        failed = {"redis": {"status": "healthy"}, "geowebcache": {"status": "unavailable"}}
+        with patch.object(cache_status, "snapshot", return_value=failed), \
+                patch.object(cache_status.time, "monotonic", side_effect=[100, 175]), \
+                patch.object(cache_status.time, "sleep") as pause:
+            self.assertEqual(failed, cache_status.wait_for_healthy(75))
+        pause.assert_not_called()
+
+    def test_geowebcache_failed_stage_is_safe_and_specific(self):
+        with patch.object(cache_status, "GeoServerCatalog") as catalog:
+            catalog.return_value.request.side_effect = [
+                (200, b"<Capabilities><Contents><Layer/></Contents></Capabilities>"),
+                RuntimeError("secret private upstream diagnostic"),
+            ]
+            result = cache_status.observe(cache_status.probe_geowebcache, cache_status.GWC_METRICS)
+        self.assertEqual("unavailable", result["status"])
+        self.assertEqual("disk-quota", result["failedStage"])
+        self.assertTrue(all(value is None for value in result["metrics"].values()))
+        self.assertNotIn("secret", json.dumps(result))
+
     def test_geowebcache_quota_off_is_degraded(self):
         with patch.object(cache_status, "GeoServerCatalog") as catalog, \
                 patch.object(cache_status, "private_exec", return_value="Filesystem 1024-blocks Used Available Capacity Mounted on\n"
@@ -60,6 +90,8 @@ class CacheStatusTests(unittest.TestCase):
                 (200, b"<quota><enabled>false</enabled></quota>"),
             ]
             state, metrics = cache_status.probe_geowebcache()
+        catalog.return_value.request.assert_any_call(
+            "GET", "reference/gwc/service/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetCapabilities", allowed=(200,))
         self.assertEqual("degraded", state)
         self.assertFalse(metrics["quotaEnabled"])
         self.assertIsNone(metrics["globalQuotaBytes"])

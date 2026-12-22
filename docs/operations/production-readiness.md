@@ -79,14 +79,19 @@ administrator credentials. The command performs no cache writes or provisioning.
 
 - Redis: authenticated PING, used memory and configured maxmemory in bytes. A zero
   maxmemory reports degraded because no explicit limit is configured.
-- GeoWebCache: WMTS capabilities with at least one tile layer, effective quota enabled
+- GeoWebCache: authenticated private reference-workspace WMTS capabilities with at least one tile layer, effective quota enabled
   and global quota bytes, and available/total bytes on the tile-store filesystem. A disabled
   or missing quota, or zero filesystem free space, reports degraded. Filesystem capacity
   includes other files on the same filesystem and is **not** GWC's accounted tile usage.
   The probe does not request or seed tiles and does not prove cache hit rates or eviction.
 
 A failed probe reports unavailable with null metrics, without raw response text or
-dependency diagnostics. Exit status is zero only when both services are healthy.
+dependency diagnostics. The failed stage is a fixed name, not upstream error text.
+Exit status is zero only when both services are healthy. During startup/recovery, use
+`bash scripts/staging/cache-status.sh --wait-timeout 75` to wait for an actual healthy
+observation; on timeout the last observation is returned unchanged. Gateway and GeoServer
+startup may precede the embedded GWC catalog being available. The operation has bounded
+per-probe timeouts but a final probe may finish after the polling deadline.
 The report is an on-demand observation, not a periodic collector or an alert.
 Monitor trends and investigate degraded/unavailable components through the private
 operator tools; do not infer availability from an old report. Redis is not currently

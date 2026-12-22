@@ -12,7 +12,7 @@ import time
 from access_control.http_probe import request
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "operations"))
-from cache_status import snapshot  # noqa: E402
+from cache_status import snapshot, wait_for_healthy  # noqa: E402
 
 
 def await_health(compose: list[str], path: str, expected: int) -> None:
@@ -39,7 +39,10 @@ def await_health(compose: list[str], path: str, expected: int) -> None:
 
 
 def assert_cache_status(redis: str, geowebcache: str) -> None:
-    result = snapshot()
+    # Gateway and GeoServer liveness can recover before the embedded GWC catalog.
+    # Require an actual healthy sample within a bounded startup window.
+    result = wait_for_healthy(75) if redis == geowebcache == "healthy" else snapshot()
+    print(json.dumps(result), flush=True)
     for service, expected in (("redis", redis), ("geowebcache", geowebcache)):
         entry = result[service]
         assert entry["status"] == expected, f"{service}: expected {expected}, got {entry['status']}"
@@ -51,7 +54,6 @@ def assert_cache_status(redis: str, geowebcache: str) -> None:
     if geowebcache == "healthy":
         assert result["geowebcache"]["metrics"]["globalQuotaBytes"] == 64 * 1024 * 1024
         assert result["geowebcache"]["metrics"]["filesystemAvailableBytes"] > 0
-    print(json.dumps(result))
 
 
 def main() -> None:
