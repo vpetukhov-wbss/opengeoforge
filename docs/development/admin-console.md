@@ -125,3 +125,15 @@ successful directory request confirms only that the administrative Gateway API
 responds, not that any individual dependency is healthy. Refresh and re-entry
 recheck authorization and hide previous rows on error. Write-only/delegation-only
 accounts continue to start at their authorized action rather than the overview.
+
+## Layer settings
+
+The catalogue opens the selected layer's settings view (Figma 30:4885) with a
+fresh exact layer read and operation permissions. The settings editor saves only
+title, description, colour and opacity with the current version. Geometry, CRS,
+layer ID and visibility policy are immutable here. A version conflict blocks
+resubmission until the operator explicitly reloads and reviews current values.
+Read-only or revoked grants cannot submit. The preview illustrates the selected
+symbol using the actual settings, not sample spatial features. Feature totals,
+actual data delivery and staged review remain unavailable until the respective
+scoped workflows are implemented. The Gateway audits committed settings updates.
