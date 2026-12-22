@@ -3,7 +3,6 @@ using System.Net.Http.Json;
 using GeoGateway.Api.Features.AccessControl.Configuration;
 using GeoGateway.Api.Tests.AccessControl.Infrastructure;
 using GeoGateway.Api.Tests.Administration.Workspaces;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using OpenGeoForge.Contracts.Administration.Operations.Models;

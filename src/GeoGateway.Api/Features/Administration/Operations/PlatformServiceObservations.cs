@@ -5,8 +5,7 @@ namespace GeoGateway.Api.Features.Administration.Operations;
 
 internal static class PlatformServiceObservations
 {
-    internal static PlatformServiceObservation Dependency(string serviceId, bool enabled,
-        DependencyProbeSample? sample, TimeSpan maximumAge) => new()
+    internal static PlatformServiceObservation Dependency(string serviceId, bool enabled, DependencyProbeSample? sample, TimeSpan maximumAge) => new()
     {
         ServiceId = serviceId,
         RequiredForReadiness = enabled,
