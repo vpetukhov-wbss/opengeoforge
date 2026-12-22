@@ -22,41 +22,20 @@ product backend -> OpenGeoForge private APIs/maps
 
 The backend contract remains independent of the reference React/Expo client.
 
-The implemented [v1 reference-layer catalogue](layer-catalogue.md) publishes curated
-synthetic metadata with [configured caller/layer access](access-control.md) and `/openapi/v1.json`. The [bounded feature-query contract](feature-queries.md)
-implements list/detail and per-layer identify for the approved reference layers. The
-[bounded WMS contract](wms.md) implements `/maps/wms` GetMap 1.1.1/1.3.0 through the same
-layer policy and a private renderer. Other API
-families below are proposed roadmap surfaces, not implemented routes.
+## Available API families
 
-## Public API surface
+| Contract | Routes |
+| --- | --- |
+| [Layer catalogue](layer-catalogue.md) | `/api/v1/layers`, `/api/v1/layers/{layerId}` |
+| [Reference feature queries](feature-queries.md) | `/api/v1/features/{layerId}`, `/api/v1/features/{layerId}/{featureId}`, `/api/v1/identify/{layerId}` |
+| [WMS rendering](wms.md) | `/maps/wms` |
+| [Workspace directory](workspace-directory.md), [membership](workspace-membership.md), [layer metadata](workspace-layer-catalog.md), [audit](administrative-audit.md) | `/api/v1/admin/context`, `/api/v1/admin/workspaces`, related scoped operations, `/api/v1/admin/audit` |
+| Startup health | `/health/live`, `/health/ready` |
+| OpenAPI | `/openapi/v1.json` in the Gateway; the private staging edge does not publish this route |
 
-Suggested families:
+See the generated OpenAPI document for request/response definitions and the linked contracts for authorization and limits. Feature reads and WMS are currently tied to the approved reference publication; workspace catalogue metadata does not imply data delivery.
 
-```text
-/api/v1/layers
-/api/v1/layers/{layerId}
-
-/api/v1/features/{layerId}
-/api/v1/features/{layerId}/{featureId}
-
-/api/v1/identify
-/api/v1/query
-/api/v1/statistics
-
-/api/v1/geometry/validate
-/api/v1/geometry/transform
-
-/api/v1/imports
-/api/v1/exports
-
-/maps/mvt/{layerId}/{z}/{x}/{y}.pbf
-/maps/wmts/...
-/maps/wms/...
-
-/health/live
-/health/ready
-```
+Geometry validation/transformation, feature writes, statistics, imports/exports and public MVT/WMTS are planned. The paths in future issues are proposals, not callable API endpoints today.
 
 ## Formats
 

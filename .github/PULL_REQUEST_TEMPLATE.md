@@ -1,31 +1,11 @@
-## Summary
+## Change
 
-<!-- What changed and why? -->
+<!-- Link the issue; explain the behavior change and why it is needed. -->
 
-## Type
+## Verification
 
-- [ ] Feature
-- [ ] Bug fix
-- [ ] Documentation
-- [ ] Refactor
-- [ ] Performance
-- [ ] Security
-- [ ] Infrastructure
+<!-- Commands run, results, checks not run and relevant screenshots. -->
 
-## Validation
+## Impact
 
-- [ ] Tests added/updated
-- [ ] Local tests pass
-- [ ] Geometry edge cases considered where relevant
-- [ ] Security impact reviewed
-- [ ] Performance/cache impact reviewed
-- [ ] Documentation updated
-- [ ] Migration/rollback considered
-
-## Breaking changes
-
-<!-- None, or describe clearly. -->
-
-## Screenshots / map output
-
-<!-- Add before/after images for rendering/styling changes when useful. -->
+<!-- API/data compatibility, authorization, spatial/cache behavior, deployment or rollback concerns. Use "None" where appropriate. -->
