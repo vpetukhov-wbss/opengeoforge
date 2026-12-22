@@ -85,6 +85,7 @@ signing key and keep lifetimes short. Integrating the owner's Keycloak is a futu
 export OGF_RELEASE=$(git rev-parse HEAD)
 docker compose -f compose.yaml -f compose.staging.yaml ps
 python3 scripts/staging/check.py
+bash scripts/staging/cache-status.sh # Redis and GeoWebCache capacity and availability
 bash scripts/staging/down.sh # retains all volumes and all credentials
 ```
 

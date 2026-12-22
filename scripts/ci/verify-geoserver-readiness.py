@@ -4,8 +4,15 @@
 import json
 import os
 import re
+from pathlib import Path
 import subprocess
+import sys
 import time
+
+from access_control.http_probe import request
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "operations"))
+from cache_status import snapshot  # noqa: E402
 
 
 def await_health(compose: list[str], path: str, expected: int) -> None:
@@ -31,23 +38,56 @@ def await_health(compose: list[str], path: str, expected: int) -> None:
     raise RuntimeError(f"{path}: did not reach HTTP {expected} before the deadline")
 
 
+def assert_cache_status(redis: str, geowebcache: str) -> None:
+    result = snapshot()
+    for service, expected in (("redis", redis), ("geowebcache", geowebcache)):
+        entry = result[service]
+        assert entry["status"] == expected, f"{service}: expected {expected}, got {entry['status']}"
+        if expected == "unavailable":
+            assert all(value is None for value in entry["metrics"].values())
+    if redis == "healthy":
+        assert result["redis"]["metrics"]["maxMemoryBytes"] == 128 * 1024 * 1024
+        assert result["redis"]["metrics"]["usedMemoryBytes"] > 0
+    if geowebcache == "healthy":
+        assert result["geowebcache"]["metrics"]["globalQuotaBytes"] == 64 * 1024 * 1024
+        assert result["geowebcache"]["metrics"]["filesystemAvailableBytes"] > 0
+    print(json.dumps(result))
+
+
 def main() -> None:
     if not os.environ.get("COMPOSE_PROJECT_NAME", "").startswith("opengeoforge-ci-"):
         raise SystemExit("A unique opengeoforge-ci-* project name is required.")
 
     compose = ["docker", "compose", "--file", "compose.yaml", "--file", "compose.ci.yaml"]
     await_health(compose, "/health/ready", 200)
+    assert_cache_status("healthy", "healthy")
     try:
         subprocess.run(compose + ["stop", "geoserver"], timeout=45, check=True)
         await_health(compose, "/health/ready", 503)
         await_health(compose, "/health/live", 200)
+        assert_cache_status("healthy", "unavailable")
     finally:
         subprocess.run(
             compose + ["up", "--detach", "--wait", "--wait-timeout", "180", "geoserver"],
             timeout=210, check=True,
         )
     await_health(compose, "/health/ready", 200)
+    assert_cache_status("healthy", "healthy")
     print("GeoServer readiness: real outage, process liveness and recovery verified.")
+
+    try:
+        subprocess.run(compose + ["stop", "redis"], timeout=45, check=True)
+        assert_cache_status("unavailable", "healthy")
+        # Redis is auxiliary: Gateway/PostgreSQL/WMS must remain ready during its outage.
+        status, _, body = request(compose, "/health/ready", token=None)
+        assert status == 200 and json.loads(body) == {"service": "OpenGeoForge", "status": "Healthy"}
+    finally:
+        subprocess.run(
+            compose + ["up", "--detach", "--wait", "--wait-timeout", "60", "redis"],
+            timeout=90, check=True,
+        )
+    assert_cache_status("healthy", "healthy")
+    print("Cache status: separate GeoWebCache and Redis availability, capacity and recovery verified.")
 
 
 if __name__ == "__main__":

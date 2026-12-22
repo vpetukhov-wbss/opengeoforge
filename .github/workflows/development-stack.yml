@@ -51,7 +51,7 @@ jobs:
         run: bash scripts/ci/verify-administrative-audit.sh
       - name: Verify admin console with the secured Gateway
         run: bash scripts/ci/verify-admin-console.sh
-      - name: Verify GeoServer readiness through a real outage
+      - name: Verify GeoServer readiness and private cache status through real outages
         run: python3 scripts/ci/verify-geoserver-readiness.py
       - name: Preserve synthetic reference render evidence
         if: always()

@@ -77,7 +77,7 @@ audit gate stops its disposable PostgreSQL container, waits for readiness to ret
 while liveness remains 200, restarts PostgreSQL and requires readiness to recover before
 reading committed audit records. A separate GeoServer gate stops the private renderer,
 checks readiness 503 and liveness 200 from Redis, restarts the renderer and verifies readiness
-recovers. Public health responses contain only the service name and status. Catalogue entries are
+recovers. The same check verifies the [private cache report](../operations/production-readiness.md#private-cache-status) during GeoServer and Redis outages, including recovery, actual quota and maxmemory settings, null metrics for unavailable services and Gateway readiness during Redis failure. The HomeLab staging gate runs the read-only operator command. Public health responses contain only the service name and status. Catalogue entries are
 compared against PostGIS extents/geometry/provenance. [Feature acceptance](../api/feature-queries.md)
 checks real geometry, publication filtering, pagination, vertex budgets, parallel reads and
 database lock timeout/recovery. [Access acceptance](../api/access-control.md) exercises
