@@ -1,11 +1,8 @@
 # Expo Architecture
 
-## Supported targets
+## Targets
 
-OpenGeoForge reference client may target:
-- web;
-- iOS;
-- Android.
+The current Expo application builds for web only (`apps/expo/app.json`). iOS and Android are target platforms for future native implementations.
 
 The backend does not depend on the reference client.
 
@@ -47,7 +44,7 @@ Do not wrap them in a WebView for native merely to share code. A WebView map req
 
 ## Development builds
 
-The native reference app is a production-grade Expo app and uses development builds, not Expo Go, once native map modules are installed.
+Native map support will require development builds, not Expo Go, once native map modules are installed.
 
 MapLibre React Native requires native code/configuration and therefore a development build.
 

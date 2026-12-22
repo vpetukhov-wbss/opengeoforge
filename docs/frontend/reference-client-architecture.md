@@ -2,33 +2,22 @@
 
 The OpenGeoForge reference frontend demonstrates correct platform consumption without coupling the backend to React/Expo.
 
-## Structure
+## Current structure
 
 ```text
 apps/expo/
-  app/                         Expo Router routes
-  src/
-    features/
-      layers/
-      identify/
-      search/
-      editing/
-      statistics/
-    components/
-    map/
-      GeoMap.tsx
-      GeoMap.web.tsx
-      GeoMap.native.tsx
-      types.ts
-      openlayers/
-      maplibre/
-    infrastructure/
-      api/
-      auth/
-      storage/
-      telemetry/
-    generated/
+  app/                      Expo Router web routes
+  src/features/
+    admin/                  Session, navigation and shared controls
+    platform/               Workspace directory and assignments
+    workspace/              Members and layer catalogue
+    audit/                  Platform and workspace audit views
+  src/infrastructure/api/   Typed Gateway client
+  src/generated/            OpenAPI types generated at build time
+apps/browser-acceptance/    Separate OpenLayers reference map
 ```
+
+The native map and editing structures below describe target boundaries, not files that already exist.
 
 ## Dependency direction
 

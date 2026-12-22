@@ -13,9 +13,10 @@ export function useLayers(api: Gateway, workspaceId: string) {
   });
 }
 
-export function useLayerPermissions(api: Gateway, workspaceId: string, layerId: string) {
+export function useLayerPermissions(api: Gateway, workspaceId: string, layerId: string, options?: { refetchOnWindowFocus: boolean }) {
   return useQuery({
     queryKey: ['effective', workspaceId, layerId],
+    refetchOnWindowFocus: options?.refetchOnWindowFocus,
     queryFn: async ({ signal }) => {
       const result = required(await api.GET('/api/v1/workspace-layers/{layerId}/permissions', {
         signal, params: { path: { layerId } },

@@ -1,12 +1,13 @@
 # Pull request verification gates
 
-Every pull request and push to `main` runs these existing, deliberately stable checks:
+GitHub Actions runs the following checks on pushes to `main` and applicable pull requests:
 
 | Workflow / job | Required evidence |
 | --- | --- |
 | Repository hygiene / `required-files` | Foundation files, SHA-verified actionlint workflow validation and shell syntax |
 | Gateway foundation / `verify` | Pinned SDK restore, Release build, HTTP/OpenAPI/startup tests, full solution formatting, plus a generated strict TypeScript client executed against an independent Gateway |
-| Development stack / `verify-stack` | Compose validation, real PostGIS/GeoServer/GWC/Redis lifecycle, spatial migration/role/index checks, repeatable reference rendering/cache recovery, plus secured non-root Gateway contracts, real JWT user/service and negative access/rate checks, and actual PostGIS metadata/queries |
+| Development stack / `verify-stack` | Compose validation, real PostGIS/GeoServer/GWC/Redis lifecycle, spatial migration/role/index checks, repeatable reference rendering/cache recovery, plus secured non-root Gateway contracts, real JWT user/service and negative access/rate checks, and actual PostGIS metadata/queries, browser-map and administration acceptance |
+| HomeLab staging / `verify-staging` | Private staging startup, generated web clients, signed identity checks, WMS, network isolation and restart |
 
 Keep the workflow/job names stable when extending checks. This change defines failing or
 passing check runs; it does not change repository branch-protection rules or grant itself
@@ -83,8 +84,7 @@ real RS256 user/service tokens, wrong audience/expiration, tenant/layer/scope de
 all feature route forms and exhausted caller rate budgets. The backend gate separately
 checks the actual WMS route, bounded known/unknown-size renderer bodies, native HTTP
 cookie/redirect behavior, concurrency and endpoint cancellation/recovery. Sanitized
-evidence contains no keys or bearer tokens. WMTS/MVT and browser acceptance remain #17/#16. This overlay is not a
-production deployment architecture.
+evidence contains no keys or bearer tokens. Public WMTS/MVT remains #17. This overlay is not a production deployment architecture.
 
 On failure the workflow records container state and bounded Gateway logs. It does not upload
 secret files, database volumes or raw dependency logs. Cleanup always targets the uniquely
@@ -99,11 +99,6 @@ uses `down --volumes`; ordinary development shutdown remains data-preserving.
 4. Report the exact platform, checks not run and residual limitations. Native/mobile, security,
    performance, recovery and release gates are required separately when those risks apply.
 5. Keep the issue In Review until the change is accepted/merged; opening a PR is not completion.
-
-The #8 implementation PR records both a deliberately failing HTTP-contract run on its
-isolated feature branch and a passing run after the original test expectation is restored.
-The negative proof changes no production code or `main` and must never be merged in that
-temporary state. No failing expectation, bypass flag or skipped test belongs in the final diff.
 
 ## Rollback
 

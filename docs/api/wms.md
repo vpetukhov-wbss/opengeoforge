@@ -125,7 +125,7 @@ uploaded. Consult the current PR's checks for execution evidence.
 
 There is no database migration. Disable `Wms__Enabled` or roll back the secured image with
 matching access settings. Do not disable identity enforcement to recover a private deployment.
-Public WMTS/MVT and browser acceptance remain #17 and #16; no production rollout is claimed.
+Public WMTS/MVT remains #17. The [reference map](../development/browser-map.md) exercises WMS through the Gateway; production rollout is not yet verified.
 
 References: [GeoServer 3 WMS basics and axis order](https://docs.geoserver.org/3.0.x/en/user/services/wms/basics/),
 [GetMap parameters](https://docs.geoserver.org/3.0.x/en/user/services/wms/reference/).

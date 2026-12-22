@@ -119,4 +119,4 @@ References: [ASP.NET OpenAPI generation](https://learn.microsoft.com/en-us/aspne
 
 The private-stack CI also compares HTTP metadata against actual PostGIS `ST_Extent`,
 geometry type, SRID, dimensions and source/license after the migration/GIS lifecycle checks.
-The separate [feature-query acceptance](feature-queries.md) covers #13; the browser acceptance remains #16.
+The [feature-query acceptance](feature-queries.md) covers spatial reads, and the [reference map](../development/browser-map.md) exercises the Gateway in a browser.

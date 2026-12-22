@@ -19,6 +19,7 @@ export async function signIn(page: Page, name: string) {
 }
 
 export async function createWorkspace(page: Page, name: string, slug: string) {
+  await page.getByRole('button', { name: 'Workspaces', exact: true }).click();
   await page.getByRole('button', { name: 'Create workspace' }).click();
   await page.getByLabel('Workspace name').fill(name);
   await page.getByLabel('Workspace slug').fill(slug);

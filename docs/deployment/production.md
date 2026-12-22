@@ -1,6 +1,6 @@
 # Production Deployment
 
-OpenGeoForge can run on one Ubuntu host for development and private/low-SLA workloads, but a single machine is not highly available.
+The current implementation supports private single-host staging. Production deployment is a target, not a verified release; the requirements below must be satisfied before production use. A single machine is not highly available.
 
 ## Private services
 
