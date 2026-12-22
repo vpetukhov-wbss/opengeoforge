@@ -51,8 +51,16 @@ never connection details or exception messages. HTTP 503 is not a reason to rest
 live process during a database outage. Inspect protected service logs and the database
 from the private network, then wait for the next successful probe.
 
-The disposable CI stack tests an actual database stop and recovery and verifies the
-unchanged public health response. GeoServer/GeoWebCache/Redis health, capacity metrics,
+CI and HomeLab staging enable `Wms:ReadinessEnabled` alongside `Wms:Enabled`.
+The Gateway makes a fixed 1x1 PNG request for the synthetic reference-points layer using
+its existing WMS renderer and bounded response validation. This tests the configured
+GeoServer render path, not geometry correctness or every layer. The probe runs every
+15 seconds with the configured render timeout (1–10 seconds). Missing, failed or
+older-than-45-second samples make readiness unhealthy; HTTP health requests do not
+trigger renderer calls. Other environments opt in explicitly.
+
+The disposable CI stack tests actual PostgreSQL and GeoServer stops and recoveries.
+The public health response remains unchanged. GeoWebCache/Redis health, capacity metrics,
 tracing, alerts and durable job monitoring remain open under #26/#68. No production
 readiness or recovery SLA is implied.
 

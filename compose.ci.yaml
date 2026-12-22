@@ -25,6 +25,7 @@ services:
       AccessControl__TenantId: ci-tenant
       AccessControl__SigningKeysFile: /run/secrets/auth_public_jwks
       Wms__Enabled: 'true'
+      Wms__ReadinessEnabled: 'true'
       Wms__Origin: http://geoserver:8080
       Wms__AllowInsecureHttp: 'true' # Isolated disposable network; production uses HTTPS.
     secrets:
