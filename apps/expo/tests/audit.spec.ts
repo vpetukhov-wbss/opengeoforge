@@ -42,7 +42,7 @@ test('platform and workspace audit show committed scoped activity, bounded pages
   expect((await valid.json()).entries.every((entry: { workspaceId: string }) => entry.workspaceId === workspace)).toBe(true);
   await page.getByRole('button', { name: 'Sign out' }).click();
   await signIn(page, 'console-workspace-reader');
-  await expect(page.getByRole('heading', { name: 'Members & access' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Workspace overview' })).toBeVisible();
   const scope = page.getByRole('combobox', { name: 'Administration scope' });
   if (await scope.count()) await scope.selectOption(workspace);
   await page.getByRole('button', { name: 'Audit log' }).click();

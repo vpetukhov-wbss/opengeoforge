@@ -12,9 +12,10 @@ async function saveGrants(page: Page) {
 }
 
 async function openWorkspace(page: Page, workspaceId: string, name: string) {
-  await expect(page.getByRole('heading', { name: 'Members & access' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Workspace overview' })).toBeVisible();
   const scope = page.getByRole('combobox', { name: 'Administration scope' });
   if (await scope.count()) await scope.selectOption(workspaceId);
+  await page.getByRole('button', { name: 'Members & access' }).click();
   await expect(page.getByText('Directory identities assigned to ' + name, { exact: true })).toBeVisible();
 }
 

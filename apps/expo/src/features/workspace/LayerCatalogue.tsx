@@ -5,11 +5,11 @@ import { Failure, Icon, More, Search, Status, Title } from '../admin/Controls';
 import { useLayerPermissions, useLayers } from './layers';
 import type { WorkspaceProps } from './Workspace';
 
-export function LayerCatalogue(props: WorkspaceProps) {
+export function LayerCatalogue(props: WorkspaceProps & { initialLayerId?: string }) {
   const { api, workspaceId, name } = props;
   const [search, setSearch] = useState('');
   const [state, setState] = useState('');
-  const [selectedId, setSelectedId] = useState('');
+  const [selectedId, setSelectedId] = useState(props.initialLayerId ?? '');
   const layers = useLayers(api, workspaceId);
   const rows = layers.data?.pages.flatMap(page => page.layers) ?? [];
   const matches = rows.filter(row => (!state || row.state === state) &&
